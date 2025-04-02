@@ -1,0 +1,25 @@
+# ==================================================
+# Line Endings
+# ==================================================
+
+* text=auto eol=lf
+
+
+# ==================================================
+# Diff Settings
+# ==================================================
+
+*.blade.php diff=html
+*.css diff=css
+*.html diff=html
+*.md diff=markdown
+*.php diff=php
+
+
+# ==================================================
+# Export Ignore (Archives)
+# ==================================================
+
+/.github export-ignore
+CHANGELOG.md export-ignore
+.styleci.yml export-ignore
