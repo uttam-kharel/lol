@@ -1,0 +1,51 @@
+# ============================================================================
+# LIS NGINX MAIN CONFIGURATION
+# ============================================================================
+# Master Nginx configuration for Docker Laravel project
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# User & Worker Configuration
+# ----------------------------------------------------------------------------
+user  nginx;
+worker_processes  auto;
+
+# Log settings
+error_log  /var/log/nginx/error.log warn;
+pid        /var/run/nginx.pid;
+
+# ----------------------------------------------------------------------------
+# Events Configuration
+# ----------------------------------------------------------------------------
+events {
+    # Maximum simultaneous connections per worker
+    worker_connections  1024;
+}
+
+# ----------------------------------------------------------------------------
+# HTTP Configuration
+# ----------------------------------------------------------------------------
+http {
+    # Load MIME types
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+
+    # ----------------------------------------------------------------------------
+    # Security & Optimization
+    # ----------------------------------------------------------------------------
+    # Hide Nginx version in headers
+    server_tokens off;
+
+    # Speed up file transfers
+    tcp_nopush     on;
+    tcp_nodelay    on;
+
+    sendfile        on;
+    keepalive_timeout  65;
+
+    # ----------------------------------------------------------------------------
+    # Include Server Blocks
+    # ----------------------------------------------------------------------------
+    # Include all server configs in conf.d
+    include /etc/nginx/conf.d/*.conf;
+}

@@ -1,0 +1,136 @@
+# ============================================================================
+# LIS DOCKER COMPOSE CONFIGURATION
+# ============================================================================
+name: lis
+
+services:
+
+  # --------------------------------------------------------------------------
+  # 1. PHP Application Service
+  # --------------------------------------------------------------------------
+  app:
+    image: lis-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lis-app
+    user: "1000:1000"
+    restart: unless-stopped
+    working_dir: /var/www
+    depends_on:
+      - db
+    volumes:
+      - ./:/var/www
+      - lis-composer:/home/lis/.composer
+      - ./.docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    networks:
+      - lis-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # --------------------------------------------------------------------------
+  # 2. Node.js (Vite / Tailwind HMR) Dev Service
+  # --------------------------------------------------------------------------
+  node:
+    image: lis-node
+    build:
+      context: .
+      dockerfile_inline: FROM node:20-alpine
+    container_name: lis-node
+    working_dir: /var/www
+    restart: unless-stopped
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    depends_on:
+      - app
+    volumes:
+      - ./:/var/www
+    networks:
+      - lis-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # --------------------------------------------------------------------------
+  # 3. Web Server (Nginx)
+  # --------------------------------------------------------------------------
+  web:
+    image: lis-web
+    build:
+      context: .
+      dockerfile_inline: FROM nginx:alpine
+    container_name: lis-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - app
+    volumes:
+      - ./:/var/www
+      - ./.docker/nginx/conf/nginx.conf:/etc/nginx/nginx.conf
+      - ./.docker/nginx/conf.d/:/etc/nginx/conf.d/
+    networks:
+      - lis-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # --------------------------------------------------------------------------
+  # 4. Database (PostgreSQL)
+  # --------------------------------------------------------------------------
+  db:
+    image: lis-db
+    build:
+      context: .
+      dockerfile_inline: FROM postgres:15-alpine
+    container_name: lis-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-laravel}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5434:5432"
+    volumes:
+      - lis-db:/var/lib/postgresql/data
+    networks:
+      - lis-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+
+# ----------------------------------------------------------------------------
+# Networks
+# ----------------------------------------------------------------------------
+networks:
+  lis-network:
+    name: lis-network
+    driver: bridge
+
+# ----------------------------------------------------------------------------
+# Volumes
+# ----------------------------------------------------------------------------
+volumes:
+  lis-db:
+    name: lis-db
+  lis-composer:
+    name: lis-composer

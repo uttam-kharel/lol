@@ -1,0 +1,61 @@
+# ============================================================================
+# LIS NGINX CONFIGURATION
+# ============================================================================
+# Web server configuration for Laravel application in Docker
+# ============================================================================
+
+server {
+    # ------------------------------------------------------------------------
+    # Listen & Root
+    # ------------------------------------------------------------------------
+    listen 80;
+    root /var/www/public;
+    index index.php index.html;
+
+    # ------------------------------------------------------------------------
+    # Gzip Compression
+    # ------------------------------------------------------------------------
+    # Enable gzip to speed up response times
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml;
+
+    # ------------------------------------------------------------------------
+    # Main Application Routing
+    # ------------------------------------------------------------------------
+    location / {
+        # Try to serve file directly, fallback to Laravel front controller
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # ------------------------------------------------------------------------
+    # PHP Processing
+    # ------------------------------------------------------------------------
+    location ~ \.php$ {
+        # Ensure file exists
+        try_files $uri =404;
+
+        # Split PHP path info
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+
+        # Forward PHP requests to PHP-FPM container
+        # Must match the service name in docker-compose.yml
+        fastcgi_pass app:9000;
+
+        fastcgi_index index.php;
+
+        # Include default fastcgi params provided by Nginx
+        include fastcgi_params;
+
+        # Set script filename and path info
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+    }
+
+    # ------------------------------------------------------------------------
+    # Security
+    # ------------------------------------------------------------------------
+    # Deny access to .htaccess and hidden files
+    location ~ /\.ht {
+        deny all;
+    }
+}

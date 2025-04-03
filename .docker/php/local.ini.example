@@ -1,0 +1,46 @@
+; ============================================================================
+; LIS PHP CONFIGURATION
+; ============================================================================
+; This file overrides PHP default settings for your Laravel/Docker environment
+; ============================================================================
+
+; ----------------------------------------------------------------------------
+; File Upload Limits
+; ----------------------------------------------------------------------------
+; Increase the maximum size of files you can upload
+upload_max_filesize = 100M
+post_max_size = 100M
+
+; ----------------------------------------------------------------------------
+; Memory & Execution
+; ----------------------------------------------------------------------------
+; Give PHP more memory for heavy tasks (PDF generation, image processing, etc.)
+memory_limit = 512M
+
+; Maximum time a script is allowed to run (seconds)
+max_execution_time = 600
+
+; ----------------------------------------------------------------------------
+; Timezone
+; ----------------------------------------------------------------------------
+; Ensure PHP uses the correct system time
+date.timezone = UTC
+
+; ----------------------------------------------------------------------------
+; Error Reporting
+; ----------------------------------------------------------------------------
+; Show all errors (helpful for debugging)
+display_errors = On
+error_reporting = E_ALL
+
+; ----------------------------------------------------------------------------
+; OPcache Settings
+; ----------------------------------------------------------------------------
+; Use OPcache to speed up PHP performance while in development
+; Set to 1 for development to check for file changes every time
+opcache.enable=1
+opcache.revalidate_freq=0
+opcache.validate_timestamps=1
+
+; Ensure changes are applied immediately
+opcache.fast_shutdown=0

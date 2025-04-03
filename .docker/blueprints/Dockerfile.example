@@ -1,0 +1,126 @@
+# ============================================================================
+# LIS PHP-FPM DOCKERFILE
+# ============================================================================
+
+
+# ----------------------------------------------------------------------------
+# 1. Base Image
+# ----------------------------------------------------------------------------
+# Use a specific PHP version for consistency
+FROM php:8.4-fpm-alpine
+
+
+# ----------------------------------------------------------------------------
+# 2. Working Directory
+# ----------------------------------------------------------------------------
+# Set the working directory early to ensure all commands run in /var/www
+WORKDIR /var/www
+
+
+# ----------------------------------------------------------------------------
+# 3. Install System Dependencies
+# ----------------------------------------------------------------------------
+# Needed for PHP extensions, Composer, and Laravel tasks
+RUN apk add --no-cache \
+    curl \
+    libpng-dev \
+    libzip-dev \
+    zip \
+    unzip \
+    postgresql-dev \
+    netcat-openbsd \
+    libjpeg-turbo-dev \
+    freetype-dev
+
+
+# ----------------------------------------------------------------------------
+# 4. Configure GD Extension (JPEG + FreeType Support)
+# ----------------------------------------------------------------------------
+# Required for image processing (resizing, thumbnails, etc.)
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg
+
+
+# ----------------------------------------------------------------------------
+# 5. Install PHP Extensions
+# ----------------------------------------------------------------------------
+# Enable necessary extensions for Laravel + PostgreSQL + ZIP + GD
+RUN docker-php-ext-install \
+    pdo_pgsql \
+    pgsql \
+    zip \
+    gd
+
+
+# ----------------------------------------------------------------------------
+# 6. Clean APK cache (smaller image)
+# ----------------------------------------------------------------------------
+# Removes cached packages to keep image lightweight
+RUN rm -rf /var/cache/apk/*
+
+
+# ----------------------------------------------------------------------------
+# 7. Install Composer
+# ----------------------------------------------------------------------------
+# Copy composer binary from official Composer image
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+
+# ----------------------------------------------------------------------------
+# 8. Create Non-Root User
+# ----------------------------------------------------------------------------
+# Improves security; avoid running PHP as root
+RUN addgroup -g 1000 lis && \
+    adduser -u 1000 -G lis -s /bin/ash -D lis
+
+
+# ----------------------------------------------------------------------------
+# 9. Copy Project Files
+# ----------------------------------------------------------------------------
+# Copy application code and set ownership to non-root user
+COPY --chown=lis:lis . /var/www
+
+
+# ----------------------------------------------------------------------------
+# 10. Entrypoint Script
+# ----------------------------------------------------------------------------
+# Copy and make executable
+COPY ./.docker/scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+
+# ----------------------------------------------------------------------------
+# 12. Laravel Writable Directories
+# ----------------------------------------------------------------------------
+# Set permissions for storage and cache
+RUN mkdir -p /var/www/storage /var/www/bootstrap/cache && \
+    chown -R lis:lis /var/www/storage /var/www/bootstrap/cache && \
+    chmod -R 775 /var/www/storage /var/www/bootstrap/cache
+
+
+# ----------------------------------------------------------------------------
+# 13. Switch to Non-Root User
+# ----------------------------------------------------------------------------
+USER lis
+
+
+# ----------------------------------------------------------------------------
+# 14. Composer Environment
+# ----------------------------------------------------------------------------
+# Set composer home to avoid permission issues
+ENV COMPOSER_HOME=/home/lis/.composer
+
+
+# ----------------------------------------------------------------------------
+# 15. Expose Port
+# ----------------------------------------------------------------------------
+EXPOSE 9000
+
+
+#----------------------------------------------------------------------------
+# 15. Entrypoint & Default Command
+# ----------------------------------------------------------------------------
+# Entrypoint runs setup/init script
+ENTRYPOINT ["docker-entrypoint.sh"]
+
+# Default command passed to entrypoint
+CMD ["php-fpm"]
