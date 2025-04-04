@@ -1,0 +1,42 @@
+@plugin "daisyui/theme" {
+    name: "lis-light";
+    default: true;
+    prefersdark: false;
+    color-scheme: light;
+
+    --color-primary:            oklch(62% 0.20 48);
+    --color-primary-content:    oklch(99% 0.005 48);
+
+    --color-secondary:          oklch(52% 0.19 275);
+    --color-secondary-content:  oklch(99% 0.005 275);
+
+    --color-accent:             oklch(58% 0.16 178);
+    --color-accent-content:     oklch(99% 0.005 178);
+
+    --color-neutral:            oklch(38% 0.025 258);
+    --color-neutral-content:    oklch(98% 0.005 258);
+
+    --color-base-100:           oklch(99% 0.004 258);
+    --color-base-200:           oklch(95% 0.008 258);
+    --color-base-300:           oklch(90% 0.012 258);
+    --color-base-content:       oklch(18% 0.018 258);
+
+    --color-info:               oklch(55% 0.17 258);
+    --color-info-content:       oklch(99% 0.005 258);
+
+    --color-success:            oklch(52% 0.16 162);
+    --color-success-content:    oklch(99% 0.005 162);
+
+    --color-warning:            oklch(68% 0.17 76);
+    --color-warning-content:    oklch(20% 0.02 76);
+
+    --color-error:              oklch(56% 0.22 22);
+    --color-error-content:      oklch(99% 0.005 22);
+
+    --radius-selector:          0.5rem;
+    --radius-field:             0.3125rem;
+    --radius-box:               0.5rem;
+    --border:                   1px;
+    --depth:                    1;
+    --noise:                    0;
+}

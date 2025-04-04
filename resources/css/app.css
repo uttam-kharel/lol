@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import './themes/lis-light.css';
+@import './themes/lis-dark.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -8,4 +10,8 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@plugin 'daisyui' {
+    themes: lis-light --default, lis-dark --prefersdark;
 }
