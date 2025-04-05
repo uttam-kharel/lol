@@ -1,5 +1,17 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "lis",
+    "version": "1.0.0",
+    "description": "Laboratory Information System (LIS)  for managing lab samples, workflows, and test results.",
+    "keywords": [
+        "Laboratory Information System",
+        "Laravel"
+    ],
+    "author": {
+        "name": "TheSickness",
+        "email": "imuttamkharel@gmail.com",
+        "url": "https://khareluttam.com.np"
+    },
     "private": true,
     "type": "module",
     "scripts": {
