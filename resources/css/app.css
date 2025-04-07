@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './themes/lis-light.css';
 @import './themes/lis-dark.css';
+@import './fonts/fonts.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -8,10 +9,15 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Poppins';
 }
 
 @plugin 'daisyui' {
     themes: lis-light --default, lis-dark --prefersdark;
+}
+
+@layer base {
+    body {
+        font-family: var(--font-sans);
+    }
 }
