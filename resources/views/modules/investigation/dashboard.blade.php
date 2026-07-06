@@ -139,6 +139,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('vendor/chart.js/chart.umd.min.js') }}"></script>
 <script>
     // Chart data from PHP (safe to inline — server-rendered)
     const _dashboardChartData = {
@@ -247,17 +248,11 @@
     }
 
     function loadChartJs(callback) {
-        // If Chart.js is already loaded, go straight to rendering
         if (window.Chart) {
             callback();
-            return;
+        } else {
+            console.error('[Dashboard] Chart.js not loaded');
         }
-        // Otherwise inject the CDN script once, then render
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
-        script.onload = callback;
-        script.onerror = () => console.error('[Dashboard] Failed to load Chart.js');
-        document.head.appendChild(script);
     }
 
     function initDashboardChart() {

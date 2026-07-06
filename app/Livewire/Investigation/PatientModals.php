@@ -7,8 +7,16 @@ use Livewire\Attributes\On;
 use App\Http\Controllers\Investigation\PatientDataController;
 use App\Models\LabOrder;
 use App\Models\Sample;
+use App\Models\Finding;
+use App\Models\Dispatch;
+use App\Models\User;
+use App\Validation\SampleRules;
+use App\Validation\FindingRules;
+use App\Validation\DispatchRules;
+use App\Validation\VerificationRules;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * PatientModals Livewire Component
@@ -184,10 +192,16 @@ class PatientModals extends Component
             $sampleIds = [$sampleIds];
         }
 
-        $user = \App\Models\User::first();
+        $validator = Validator::make(['sampleIds' => $sampleIds], SampleRules::collection());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Invalid samples selected for collection.']);
+            return;
+        }
+
+        $user = User::first();
         $userId = auth()->check() ? auth()->id() : $user->id;
 
-        \App\Models\Sample::whereIn('id', $sampleIds)->update([
+        Sample::whereIn('id', $sampleIds)->update([
             'status' => 'Collected',
             'collected_by' => $userId,
             'collected_at' => now(),
@@ -203,7 +217,13 @@ class PatientModals extends Component
             $sampleIds = [$sampleIds];
         }
 
-        \App\Models\Sample::whereIn('id', $sampleIds)->update([
+        $validator = Validator::make(['sampleIds' => $sampleIds], SampleRules::collection());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Invalid samples selected.']);
+            return;
+        }
+
+        Sample::whereIn('id', $sampleIds)->update([
             'status' => 'Pending',
             'collected_by' => null,
             'collected_at' => null,
@@ -215,6 +235,12 @@ class PatientModals extends Component
 
     public function printAndCollect()
     {
+        $validator = Validator::make(['labNo' => $this->patientHeader['labNo'] ?? ''], SampleRules::printAndCollect());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'No patient lab number available for barcode generation.']);
+            return;
+        }
+
         // 1. Dispatch the Javascript Print Event
         $this->dispatch('print-barcode-action', 
             labNo: $this->patientHeader['labNo'] ?? '',
@@ -248,40 +274,71 @@ class PatientModals extends Component
 
     public function saveGroupRemarks($type, $index)
     {
-        // $type is either 'pending' or 'complete'
         $group = $this->sampleCollectionData[$type][$index] ?? null;
         if (!$group) return;
 
         $sampleIds = collect($group['tests'])->pluck('id')->toArray();
         $remarks = $group['remarks'] ?? null;
+
+        $validator = Validator::make(['remarks' => $remarks], SampleRules::remarks());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Remarks cannot exceed 500 characters.']);
+            return;
+        }
+
+        if (empty($sampleIds)) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'No samples found to save remarks.']);
+            return;
+        }
         
-        // Handle stat toggling natively
         $isStat = false;
         if (isset($group['stat'])) {
             $isStat = $group['stat'] === true || $group['stat'] === '1' || $group['stat'] === 'true';
         }
 
-        \App\Models\Sample::whereIn('id', $sampleIds)->update([
+        Sample::whereIn('id', $sampleIds)->update([
             'remarks' => $remarks,
             'is_stat' => $isStat,
         ]);
-        
-        // Reloading might lose focus if typed, but since it's wire:change or blur, it's fine.
     }
 
     public function saveFindingsEntry()
     {
-        $user = \App\Models\User::first();
+        $data = ($this->activeLabTab === 'verification') ? $this->verificationData : $this->findingsEntryData;
+
+        $errors = [];
+        $hasAnyFinding = false;
+        foreach ($data['testGroups'] ?? [] as $gIdx => $group) {
+            foreach ($group['tests'] ?? [] as $tIdx => $test) {
+                if (!empty($test['isHeader']) || !isset($test['finding'])) {
+                    continue;
+                }
+                $finding = $test['finding'];
+                if ($finding !== '' && $finding !== null) {
+                    $hasAnyFinding = true;
+                    $validator = Validator::make(['finding' => $finding], ['finding' => 'nullable|string|max:500']);
+                    if ($validator->fails()) {
+                        $errors[] = "Result value for '{$test['name']}' exceeds maximum length (500 chars).";
+                    }
+                }
+            }
+        }
+
+        if (!empty($errors)) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => implode(' | ', $errors)]);
+            return;
+        }
+
+        $user = User::first();
         $userId = auth()->check() ? auth()->id() : $user->id;
 
         $updatedSamples = [];
-        $data = ($this->activeLabTab === 'verification') ? $this->verificationData : $this->findingsEntryData;
 
         try {
             foreach ($data['testGroups'] ?? [] as $group) {
                 foreach ($group['tests'] as $test) {
                     if (empty($test['isHeader']) && isset($test['finding']) && $test['finding'] !== '') {
-                        \App\Models\Finding::updateOrCreate(
+                        Finding::updateOrCreate(
                             [
                                 'sample_id' => $test['sampleId'],
                                 'test_parameter_id' => $test['paramId']
@@ -298,9 +355,8 @@ class PatientModals extends Component
             }
 
             if (!empty($updatedSamples)) {
-                // Mark these samples as 'Finding Entered'
-                \App\Models\Sample::whereIn('id', array_unique($updatedSamples))
-                    ->where('status', '!=', 'Verified') // Don't downgrade if already verified
+                Sample::whereIn('id', array_unique($updatedSamples))
+                    ->where('status', '!=', 'Verified')
                     ->where('status', '!=', 'Dispatched')
                     ->update(['status' => 'Finding Entered']);
                 
@@ -319,17 +375,25 @@ class PatientModals extends Component
 
     public function verifyFindings()
     {
-        $user = \App\Models\User::first();
+        $validator = Validator::make(['labNo' => $this->labNo], VerificationRules::verify());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'No lab order selected for verification.']);
+            return;
+        }
+
+        $user = User::first();
         $userId = auth()->check() ? auth()->id() : $user->id;
 
-        // Simply marking all samples for this lab order as Verified
-        $order = \App\Models\LabOrder::where('lab_no', $this->labNo)->first();
+        $order = LabOrder::where('lab_no', $this->labNo)->first();
         if ($order) {
             foreach ($order->samples as $sample) {
                 if ($sample->status === 'Finding Entered' || $sample->status === 'Pending' || $sample->status === 'Collected') {
                     $sample->update(['status' => 'Verified']);
                 }
             }
+        } else {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Lab order not found.']);
+            return;
         }
 
         $this->dispatch('show-toast', ['type' => 'success', 'message' => 'Result verification complete.']);
@@ -365,12 +429,20 @@ class PatientModals extends Component
 
     public function dispatchTest($testId)
     {
-        $sample = \App\Models\Sample::find($testId);
+        $validator = Validator::make(['testId' => $testId], DispatchRules::dispatchTest());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Invalid sample ID.']);
+            return;
+        }
+
+        $sample = Sample::find($testId);
         if ($sample) {
             $sample->update(['status' => 'Dispatched']);
             $this->dispatch('show-toast', ['type' => 'success', 'message' => 'Report dispatched successfully!']);
             $this->loadAllLabData($this->labNo);
             $this->dispatch('refreshPathologyTable');
+        } else {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Sample not found.']);
         }
     }
 
@@ -382,13 +454,24 @@ class PatientModals extends Component
             return;
         }
 
+        $validIds = [];
         foreach ($selectedKeys as $idx) {
-            $testId = $this->selectedDispatchTests[$idx];
-            if ($testId) {
-                $sample = \App\Models\Sample::find($testId);
-                if ($sample) {
-                    $sample->update(['status' => 'Dispatched']);
-                }
+            $testId = $this->selectedDispatchTests[$idx] ?? null;
+            if (is_numeric($testId) && $testId > 0) {
+                $validIds[] = $testId;
+            }
+        }
+
+        $validator = Validator::make(['selectedIds' => $validIds], DispatchRules::dispatchSelected());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'No valid reports selected for dispatch.']);
+            return;
+        }
+
+        foreach ($validIds as $testId) {
+            $sample = Sample::find($testId);
+            if ($sample) {
+                $sample->update(['status' => 'Dispatched']);
             }
         }
 
@@ -402,16 +485,25 @@ class PatientModals extends Component
 
     public function dispatchReport()
     {
-        $user = \App\Models\User::first();
+        $validator = Validator::make(['labNo' => $this->labNo], DispatchRules::dispatchReport());
+        if ($validator->fails()) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'No lab order selected.']);
+            return;
+        }
+
+        $user = User::first();
         $userId = auth()->check() ? auth()->id() : $user->id;
 
-        $order = \App\Models\LabOrder::where('lab_no', $this->labNo)->first();
+        $order = LabOrder::where('lab_no', $this->labNo)->first();
         if ($order) {
-            \App\Models\Dispatch::create([
+            Dispatch::create([
                 'lab_order_id' => $order->id,
                 'dispatched_by' => $userId,
                 'dispatched_at' => now()
             ]);
+        } else {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Lab order not found.']);
+            return;
         }
         $this->loadAllLabData($this->labNo);
     }

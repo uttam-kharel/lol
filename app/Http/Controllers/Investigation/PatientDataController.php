@@ -6,6 +6,15 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\LabOrder;
 
+/**
+ * @group Patient Data (Investigation)
+ *
+ * Endpoints for retrieving patient investigation data across the lab workflow lifecycle:
+ * details, sample collection, findings entry, verification, and dispatch.
+ *
+ * All endpoints require authentication and return JSON responses.
+ * Base path: `/investigation/patient/{labNo}`
+ */
 class PatientDataController extends Controller
 {
     private function getOrderData($labNo)
@@ -42,6 +51,44 @@ class PatientDataController extends Controller
         return [$order, $base];
     }
 
+    /**
+     * Patient Details
+     *
+     * Retrieves summary/header information for a patient's lab order.
+     * Returns patient demographics, billing info, and the first sample's details.
+     *
+     * @urlParam labNo string required The lab order number. Example: L000025
+     *
+     * @response 200 {
+     *   "labNo": "L000025",
+     *   "uhid": "UHID-0000059",
+     *   "patientName": "Jane Smith",
+     *   "age": "32Y",
+     *   "gender": "F",
+     *   "phoneNo": "9841234567",
+     *   "address": "Kathmandu",
+     *   "billNo": "BLL0000030",
+     *   "billDate": "2026-03-25 14:30:00",
+     *   "patientFrom": "OP",
+     *   "patientType": "OP",
+     *   "referredBy": "Dr. Sharma",
+     *   "details": {
+     *     "masterDepartment": "PATHO",
+     *     "department": "HAEMATOLOGY",
+     *     "method": "Auto analyzer",
+     *     "barcodeNo": "000025",
+     *     "billNo": "BLL0000030",
+     *     "billed": "2026-03-25 14:30:00",
+     *     "sampleCollected": "2026-03-25 15:00:00 (Dr. Poudel)",
+     *     "departmentReceived": "Pending",
+     *     "uploadedFile": null
+     *   }
+     * }
+     *
+     * @response 404 {
+     *   "error": "Lab Order not found"
+     * }
+     */
     public function details(Request $request, string $labNo)
     {
         try {
@@ -70,6 +117,56 @@ class PatientDataController extends Controller
         }
     }
 
+    /**
+     * Sample Collection
+     *
+     * Retrieves sample collection status grouped into pending and complete lists.
+     * Pending samples are grouped by department, complete samples by specimen type.
+     *
+     * @urlParam labNo string required The lab order number. Example: L000025
+     *
+     * @response 200 {
+     *   "labNo": "L000025",
+     *   "uhid": "UHID-0000059",
+     *   "patientName": "Jane Smith",
+     *   "sampleCollection": {
+     *     "pending": [
+     *       {
+     *         "department": "SEROLOGY",
+     *         "tests": [
+     *           {
+     *             "id": 25,
+     *             "testName": "Widal Test",
+     *             "remarks": "Fasting required",
+     *             "stat": true,
+     *             "status": "Pending"
+     *           }
+     *         ],
+     *         "testNames": "Widal Test"
+     *       }
+     *     ],
+     *     "complete": [
+     *       {
+     *         "specimen": "Blood",
+     *         "tests": [
+     *           {
+     *             "id": 24,
+     *             "testName": "CBC",
+     *             "remarks": "",
+     *             "stat": false,
+     *             "status": "Collected"
+     *           }
+     *         ],
+     *         "testNames": "CBC"
+     *       }
+     *     ]
+     *   }
+     * }
+     *
+     * @response 404 {
+     *   "error": "Lab Order not found"
+     * }
+     */
     public function sampleCollection(Request $request, string $labNo)
     {
         try {
@@ -132,6 +229,46 @@ class PatientDataController extends Controller
         }
     }
 
+    /**
+     * Findings Entry
+     *
+     * Retrieves test parameters grouped by test group for entering lab results.
+     * Existing findings are matched to parameters for display alongside units and reference ranges.
+     * Status is calculated per group: Verified > Entered > DR > Pending.
+     *
+     * @urlParam labNo string required The lab order number. Example: L000025
+     *
+     * @response 200 {
+     *   "labNo": "L000025",
+     *   "uhid": "UHID-0000059",
+     *   "patientName": "Jane Smith",
+     *   "findingsEntry": {
+     *     "department": "Department Received",
+     *     "testGroups": [
+     *       {
+     *         "groupName": "CBC Panel",
+     *         "status": "DR",
+     *         "tests": [
+     *           {
+     *             "paramId": 1,
+     *             "sampleId": 24,
+     *             "name": "Hemoglobin",
+     *             "finding": "13.5",
+     *             "unit": "g/dL",
+     *             "refRange": "12.0-16.0",
+     *             "isHeader": false,
+     *             "flag": null
+     *           }
+     *         ]
+     *       }
+     *     ]
+     *   }
+     * }
+     *
+     * @response 404 {
+     *   "error": "Lab Order not found"
+     * }
+     */
     public function findingsEntry(Request $request, string $labNo)
     {
         try {
@@ -200,6 +337,24 @@ class PatientDataController extends Controller
         }
     }
 
+    /**
+     * Verification
+     *
+     * Retrieves the same data as Findings Entry but under the `verification` key.
+     * This is a convenience wrapper for the verification workflow step.
+     *
+     * @urlParam labNo string required The lab order number. Example: L000025
+     *
+     * @response 200 {
+     *   "labNo": "L000025",
+     *   "uhid": "UHID-0000059",
+     *   "patientName": "Jane Smith",
+     *   "verification": {
+     *     "department": "Department Received",
+     *     "testGroups": []
+     *   }
+     * }
+     */
     public function verification(Request $request, string $labNo)
     {
         $response = $this->findingsEntry($request, $labNo);
@@ -211,6 +366,40 @@ class PatientDataController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * Dispatch
+     *
+     * Retrieves sample dispatch status for releasing finalized reports.
+     * Each sample includes status code mapping: D (Dispatched), V (Verified), FE (Finding Entered), C (Collected).
+     *
+     * @urlParam labNo string required The lab order number. Example: L000025
+     *
+     * @response 200 {
+     *   "labNo": "L000025",
+     *   "uhid": "UHID-0000059",
+     *   "patientName": "Jane Smith",
+     *   "dispatch": {
+     *     "tests": [
+     *       {
+     *         "id": 24,
+     *         "sampleId": 24,
+     *         "testName": "CBC",
+     *         "department": "HAEMATOLOGY",
+     *         "status": "C",
+     *         "collectedDate": "2026-03-25 15:00:00",
+     *         "collectedBy": "Dr. Poudel",
+     *         "verifiedDate": "",
+     *         "verifiedBy": "",
+     *         "dispatched": false
+     *       }
+     *     ]
+     *   }
+     * }
+     *
+     * @response 404 {
+     *   "error": "Lab Order not found"
+     * }
+     */
     public function dispatch(Request $request, string $labNo)
     {
         try {
@@ -240,6 +429,30 @@ class PatientDataController extends Controller
         }
     }
 
+    /**
+     * Dashboard Data
+     *
+     * Returns aggregate statistics for the investigation dashboard: test counts per department,
+     * and chart data (billed/collected/completed/pending) split by patient type (OP, IP, ER).
+     *
+     * This method is called internally by ModuleController.
+     *
+     * @response {
+     *   "testCount": [
+     *     {"name": "HEMATOLOGY", "val": 15, "trend": "0"},
+     *     {"name": "BIOCHEMISTRY", "val": 22, "trend": "0"},
+     *     {"name": "SEROLOGY", "val": 8, "trend": "0"}
+     *   ],
+     *   "chartData": {
+     *     "categories": ["Billed", "Collected", "Completed", "Pending"],
+     *     "series": [
+     *       {"name": "OP", "data": [120, 45, 30, 0]},
+     *       {"name": "IP", "data": [15, 0, 0, 0]},
+     *       {"name": "ER", "data": [0, 0, 0, 0]}
+     *     ]
+     *   }
+     * }
+     */
     public function dashboardData()
     {
         return [
@@ -259,6 +472,31 @@ class PatientDataController extends Controller
         ];
     }
 
+    /**
+     * Patient List
+     *
+     * Returns the 30 most recent lab orders for the pathology patient list view.
+     * Each entry includes patient info, billing, investigations, and computed status.
+     *
+     * Status resolution: Pending → Sample Collected → Finding Entered.
+     *
+     * @response [
+     *   {
+     *     "labNo": "L000025",
+     *     "uhid": "UHID-0000059",
+     *     "billNo": "BLL0000030",
+     *     "billDate": "2026-03-25 14:30:00",
+     *     "name": "Jane Smith",
+     *     "age": "32Y",
+     *     "gender": "F",
+     *     "referredBy": "Dr. Sharma",
+     *     "patientFrom": "OP",
+     *     "barcode": "000025",
+     *     "investigations": ["CBC", "Widal Test"],
+     *     "status": "Finding Entered"
+     *   }
+     * ]
+     */
     public function patientList()
     {
         $orders = LabOrder::with(['patient', 'samples.test'])->orderBy('created_at', 'desc')->take(30)->get();

@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Setup;
 
+use App\Validation\UserSetupRules;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use App\Models\User;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -66,18 +66,8 @@ class UserSetup extends Component
 
     public function save()
     {
-        $rules = [
-            'name' => 'required|string|max:255',
-            'username' => ['required', 'string', 'max:255', Rule::unique('users')->ignore($this->userId)],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($this->userId)],
-            'role' => 'required|string|max:50',
-            'subOrg' => 'nullable|string',
-            'branch' => 'nullable|string',
-        ];
-
-        if (!$this->editMode || !empty($this->password)) {
-            $rules['password'] = 'required|string|min:8';
-        }
+        $isCreate = !$this->editMode;
+        $rules = UserSetupRules::setup($this->userId, $isCreate);
 
         $this->validate($rules);
 

@@ -270,15 +270,13 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('vendor/chart.js/chart.umd.min.js') }}"></script>
 <script>
     function loadCharts() {
-        if (!window.Chart) {
-            const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
-            script.onload = renderAllCharts;
-            document.head.appendChild(script);
-        } else {
+        if (window.Chart) {
             renderAllCharts();
+        } else {
+            console.error('[Dashboard] Chart.js not loaded');
         }
     }
 

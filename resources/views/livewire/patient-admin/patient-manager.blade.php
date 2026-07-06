@@ -436,7 +436,13 @@
                             <span class="text-[9px] font-bold text-white/50 uppercase tracking-widest">Net Pay</span>
                             <span class="text-xl font-black text-white tracking-tighter">Rs. {{ number_format($this->billingTotal, 2) }}</span>
                         </div>
-                        <button wire:click="saveBilling" {{ count($selectedTests) === 0 ? 'disabled' : '' }} class="btn btn-primary btn-block h-10 rounded-lg font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">Submit Order</button>
+                        <button wire:click="saveBilling" wire:loading.attr="disabled" wire:target="saveBilling" {{ count($selectedTests) === 0 ? 'disabled' : '' }} class="btn btn-primary btn-block h-10 rounded-lg font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
+                            <span wire:loading.remove wire:target="saveBilling" class="flex items-center justify-center gap-2">Submit Order</span>
+                            <span wire:loading wire:target="saveBilling" class="flex items-center justify-center gap-2">
+                                <span class="loading loading-spinner loading-xs"></span>
+                                Processing...
+                            </span>
+                        </button>
                     </div>
                 </div>
             </div>

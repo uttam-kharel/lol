@@ -140,9 +140,15 @@
             {{-- Right: action buttons + close --}}
             <div class="flex items-center gap-2">
                 @if($activeLabTab === 'findings-entry')
-                    <button wire:click="saveFindingsEntry" class="btn btn-sm btn-primary text-xs font-bold h-8 min-h-8 gap-1">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                        Save
+                    <button wire:click="saveFindingsEntry" wire:loading.attr="disabled" wire:target="saveFindingsEntry" class="btn btn-sm btn-primary text-xs font-bold h-8 min-h-8 gap-1">
+                        <span wire:loading.remove wire:target="saveFindingsEntry" class="flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                            Save
+                        </span>
+                        <span wire:loading wire:target="saveFindingsEntry" class="flex items-center gap-1">
+                            <span class="loading loading-spinner loading-xs"></span>
+                            Saving...
+                        </span>
                     </button>
                 @endif
                 @if($activeLabTab === 'verification')
@@ -152,13 +158,25 @@
                     @endphp
 
                     @if(!$allVerified)
-                    <button wire:click="saveFindingsEntry" class="btn btn-sm bg-[#f05216] border-[#f05216] hover:bg-[#d84a14] text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                        Save
+                    <button wire:click="saveFindingsEntry" wire:loading.attr="disabled" wire:target="saveFindingsEntry" class="btn btn-sm bg-[#f05216] border-[#f05216] hover:bg-[#d84a14] text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm">
+                        <span wire:loading.remove wire:target="saveFindingsEntry" class="flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                            Save
+                        </span>
+                        <span wire:loading wire:target="saveFindingsEntry" class="flex items-center gap-1">
+                            <span class="loading loading-spinner loading-xs"></span>
+                            Saving...
+                        </span>
                     </button>
-                    <button wire:click="verifyFindings" class="btn btn-sm btn-info text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm px-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                        Verify
+                    <button wire:click="verifyFindings" wire:loading.attr="disabled" wire:target="verifyFindings" class="btn btn-sm btn-info text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm px-3">
+                        <span wire:loading.remove wire:target="verifyFindings" class="flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            Verify
+                        </span>
+                        <span wire:loading wire:target="verifyFindings" class="flex items-center gap-1">
+                            <span class="loading loading-spinner loading-xs"></span>
+                            Verifying...
+                        </span>
                     </button>
                     @endif
 
@@ -175,7 +193,15 @@
                     @endif
                 @endif
                 @if($activeLabTab === 'dispatch')
-                    <button wire:click="dispatchSelected" class="btn btn-sm bg-[#f05216] hover:bg-[#d84a14] border-none text-white text-xs font-bold h-8 min-h-8 px-4 shadow-sm">Dispatch</button>
+                    <button wire:click="dispatchSelected" wire:loading.attr="disabled" wire:target="dispatchSelected" class="btn btn-sm bg-[#f05216] hover:bg-[#d84a14] border-none text-white text-xs font-bold h-8 min-h-8 px-4 shadow-sm">
+                        <span wire:loading.remove wire:target="dispatchSelected" class="flex items-center gap-1">
+                            Dispatch
+                        </span>
+                        <span wire:loading wire:target="dispatchSelected" class="flex items-center gap-1">
+                            <span class="loading loading-spinner loading-xs"></span>
+                            Dispatching...
+                        </span>
+                    </button>
                 @endif
 
                 <button class="btn btn-sm btn-circle btn-ghost text-base-content/40 hover:text-base-content hover:bg-base-200 ml-1"
@@ -285,9 +311,15 @@
                             </div>
                             
                             @if(count($selectedPendingGroups) > 0)
-                                <button wire:click="printAndCollect" class="btn btn-sm bg-[#00bda6] hover:bg-[#00a38f] text-white border-none h-8 min-h-8 text-[11px] font-bold gap-1.5 rounded-lg px-3 shadow-sm animate-fade-in">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                                    Print Barcode Sticker
+                                <button wire:click="printAndCollect" wire:loading.attr="disabled" wire:target="printAndCollect" class="btn btn-sm bg-[#00bda6] hover:bg-[#00a38f] text-white border-none h-8 min-h-8 text-[11px] font-bold gap-1.5 rounded-lg px-3 shadow-sm animate-fade-in">
+                                    <span wire:loading.remove wire:target="printAndCollect" class="flex items-center gap-1.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                                        Print Barcode Sticker
+                                    </span>
+                                    <span wire:loading wire:target="printAndCollect" class="flex items-center gap-1.5">
+                                        <span class="loading loading-spinner loading-xs"></span>
+                                        Printing...
+                                    </span>
                                 </button>
                             @endif
                             @if(!empty($sampleCollectionData['complete']) || !empty($sampleCollectionData['pending']))
@@ -741,7 +773,14 @@
                 .barcode { font-size: 26px; font-family: 'Libre Barcode 128', monospace; line-height: 1; margin: 0; display: inline-block; transform: scaleY(1.2); }
                 .bottom-row { display: flex; justify-content: space-between; font-size: 7.5px; font-weight: bold; margin-top: 1px; color: #333; }
             </style>
-            <link href="https://fonts.googleapis.com/css2?family=Libre+Barcode+128&display=swap" rel="stylesheet">
+            <style>
+                @font-face {
+                    font-family: 'Libre Barcode 128';
+                    src: url('{{ asset('fonts/LibreBarcode128-Regular.ttf') }}') format('truetype');
+                    font-weight: normal;
+                    font-style: normal;
+                }
+            </style>
             </head><body>
                 <div class="top-row">
                     <div class="name">${name.toUpperCase()}</div>
@@ -785,7 +824,14 @@
         printWindow.document.open();
         printWindow.document.write(`
             <html><head><title>Report Preview - ${data.labNo}</title>
-            <link href="https://fonts.googleapis.com/css2?family=Libre+Barcode+128&display=swap" rel="stylesheet">
+            <style>
+                @font-face {
+                    font-family: 'Libre Barcode 128';
+                    src: url('{{ asset('fonts/LibreBarcode128-Regular.ttf') }}') format('truetype');
+                    font-weight: normal;
+                    font-style: normal;
+                }
+            </style>
             <style>
                 body { font-family: 'Arial', sans-serif; padding: 40px; margin: 0; color: #111; }
                 .watermark { position: fixed; top: 35%; left: 15%; font-size: 150px; font-weight: bold; color: rgba(200,200,200,0.25); transform: rotate(-45deg); z-index: -1; pointer-events: none; }

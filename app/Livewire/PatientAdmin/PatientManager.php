@@ -6,6 +6,8 @@ use App\Models\Patient;
 use App\Models\Test;
 use App\Models\LabOrder;
 use App\Models\Sample;
+use App\Validation\PatientRegistrationRules;
+use App\Validation\BillingRules;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Carbon\Carbon;
@@ -216,8 +218,11 @@ class PatientManager extends Component
 
     public function saveBilling()
     {
-        if (count($this->selectedTests) === 0) {
-            $this->dispatch('show-toast', type: 'error', message: 'Select at least one test to bill.');
+        $this->validate(BillingRules::create());
+
+        $validTestIds = Test::whereIn('id', $this->selectedTests)->pluck('id')->toArray();
+        if (count($validTestIds) !== count($this->selectedTests)) {
+            $this->dispatch('show-toast', type: 'error', message: 'Some selected tests are invalid or no longer available.');
             return;
         }
 
@@ -238,7 +243,7 @@ class PatientManager extends Component
                 'patient_from' => $this->patientFromType ?? 'OP',
             ]);
 
-            foreach ($this->selectedTests as $testId) {
+            foreach ($validTestIds as $testId) {
                 Sample::create([
                     'lab_order_id' => $labOrder->id,
                     'test_id' => $testId,
@@ -263,15 +268,7 @@ class PatientManager extends Component
     {
         $this->patientName = ($this->title . ' ' . $this->firstName . ' ' . $this->lastName);
 
-        $rules = [
-            'firstName' => 'required|string|max:100',
-            'lastName' => 'required|string|max:100',
-            'age' => 'required|string|max:10',
-            'gender' => 'required|in:M,F,O',
-            'phone' => 'nullable|string|max:20',
-        ];
-
-        $this->validate($rules);
+        $this->validate(PatientRegistrationRules::create());
 
         if (!$this->isEditing && empty($this->uhid)) {
             $nextId = (Patient::max('id') ?? 1000) + 1;

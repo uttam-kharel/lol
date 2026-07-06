@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Setup;
 
+use App\Validation\ModuleSetupRules;
 use Livewire\Component;
 use App\Models\Module;
 use App\Models\NavigationItem;
@@ -18,14 +19,6 @@ class ModuleSetup extends Component
     public $color = 'primary';
     public $description = '';
     public $order_index = 0;
-
-    protected $rules = [
-        'moduleId' => 'required|string',
-        'name' => 'required|string',
-        'icon' => 'required|string',
-        'color' => 'required|string',
-        'order_index' => 'integer'
-    ];
 
     public function mount()
     {
@@ -57,7 +50,7 @@ class ModuleSetup extends Component
 
     public function save()
     {
-        $this->validate();
+        $this->validate(ModuleSetupRules::create($this->editMode ? $this->moduleId : null));
 
         Module::updateOrCreate(
             ['id' => $this->moduleId],

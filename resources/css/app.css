@@ -10,6 +10,12 @@
 
 @theme {
     --font-sans: 'Poppins';
+    --animate-fade-in: fadeIn 0.3s ease-out;
+    --animate-scale-in: scaleIn 0.2s ease-out;
+    --animate-slide-up: slideUp 0.3s ease-out;
+    --animate-slide-right: slideRight 0.3s ease-out;
+    --animate-pulse-soft: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    --animate-spin-slow: spin 2s linear infinite;
 }
 
 @plugin 'daisyui' {
@@ -19,5 +25,215 @@
 @layer base {
     body {
         font-family: var(--font-sans);
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1;
     }
+
+    /* Smooth focus rings for better keyboard accessibility (ref: shadcn) */
+    *:focus-visible {
+        outline: 2px solid oklch(62% 0.20 48 / 0.5);
+        outline-offset: 2px;
+        border-radius: 0.25rem;
+    }
+
+    /* Improved selection color */
+    ::selection {
+        background-color: oklch(62% 0.20 48 / 0.2);
+        color: inherit;
+    }
+
+    /* Scrollbar styling */
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: oklch(90% 0.012 258 / 0.5) transparent;
+    }
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: oklch(90% 0.012 258 / 0.5);
+        border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: oklch(90% 0.012 258 / 0.8);
+    }
+
+    /* Base link styling */
+    a {
+        transition: color 0.15s ease;
+    }
+}
+
+@layer components {
+    /* ─── Page transitions (wire:navigate) ─── */
+    [wire\:navigate][wire\:loading] {
+        opacity: 0.7;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+    }
+
+    /* ─── Button loading state ─── */
+    .btn-loading {
+        position: relative;
+        pointer-events: none;
+    }
+    .btn-loading::after {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border: 2px solid transparent;
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+        inset: calc(50% - 7px);
+    }
+    .btn-loading > :not(.loading-spinner) {
+        visibility: hidden;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* ─── Card hover elevation (ref: shadcn card patterns) ─── */
+    .card-elevate {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-elevate:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-elevate-lg:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.1);
+    }
+
+    /* ─── Soft pulse for loading elements ─── */
+    .loading-pulse {
+        animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    /* ─── Shimmer loading effect ─── */
+    .shimmer {
+        background: linear-gradient(90deg,
+            oklch(95% 0.008 258) 25%,
+            oklch(90% 0.012 258) 50%,
+            oklch(95% 0.008 258) 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s ease-in-out infinite;
+    }
+    @keyframes shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* ─── Animations ─── */
+    .animate-fade-in {
+        animation: fadeIn 0.3s ease-out;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-scale-in {
+        animation: scaleIn 0.2s ease-out;
+    }
+    @keyframes scaleIn {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .animate-slide-up {
+        animation: slideUp 0.3s ease-out;
+    }
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-slide-right {
+        animation: slideRight 0.3s ease-out;
+    }
+    @keyframes slideRight {
+        from { opacity: 0; transform: translateX(10px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ─── Stat card sparkline placeholder ─── */
+    .sparkline-bar {
+        width: 4px;
+        border-radius: 2px;
+        background: currentColor;
+        opacity: 0.2;
+        transition: opacity 0.2s ease, height 0.3s ease;
+    }
+    .sparkline-bar:hover {
+        opacity: 0.4;
+    }
+
+    /* ─── Tab active indicator ─── */
+    .tab-underline {
+        position: relative;
+    }
+    .tab-underline::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: oklch(62% 0.20 48);
+        border-radius: 1px 1px 0 0;
+        transform: scaleX(0);
+        transition: transform 0.2s ease;
+    }
+    .tab-underline.active::after,
+    .tab-underline[data-active="true"]::after {
+        transform: scaleX(1);
+    }
+
+    /* ─── Badge glow effects ─── */
+    .badge-glow {
+        box-shadow: 0 0 6px currentColor;
+    }
+}
+
+/* ─── DaisyUI overrides for consistency ─── */
+.btn {
+    font-weight: 600;
+    transition: all 0.15s ease;
+}
+.btn:active {
+    transform: scale(0.97);
+}
+
+.card {
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* ─── Modal backdrop blur ─── */
+.modal-backdrop {
+    backdrop-filter: blur(4px);
+}
+
+/* ─── Input autofill override ─── */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 30px oklch(99% 0.004 258) inset !important;
+    -webkit-text-fill-color: oklch(18% 0.018 258) !important;
+    transition: background-color 5000s ease-in-out 0s;
 }

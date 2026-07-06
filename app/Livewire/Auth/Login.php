@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Validation\LoginRules;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Illuminate\Support\Facades\Auth;
@@ -21,10 +22,7 @@ class Login extends Component
 
     public function login()
     {
-        $credentials = $this->validate([
-            'username' => 'required',
-            'password' => 'required',
-        ]);
+        $credentials = $this->validate(LoginRules::login());
 
         if (Auth::attempt($credentials, $this->remember)) {
             session()->regenerate();
