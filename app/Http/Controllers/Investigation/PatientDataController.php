@@ -455,18 +455,33 @@ class PatientDataController extends Controller
      */
     public function dashboardData()
     {
+        $departments = \App\Models\TestDepartment::all();
+        $testCount = [];
+        foreach ($departments as $dept) {
+            $testCount[] = [
+                'name' => strtoupper($dept->name),
+                'val' => \App\Models\Test::where('department_id', $dept->id)->count(),
+                'trend' => '0',
+            ];
+        }
+
+        $totalOrders = \App\Models\LabOrder::count();
+        $collectedSamples = \App\Models\Sample::where('status', 'Collected')->count();
+        $completedSamples = \App\Models\Sample::whereIn('status', ['Finding Entered', 'Verified', 'Dispatched'])->count();
+        $pendingSamples = \App\Models\Sample::where('status', 'Pending')->count();
+
+        $opCount = \App\Models\LabOrder::where('patient_from', 'OP')->count();
+        $ipCount = \App\Models\LabOrder::where('patient_from', 'IP')->count();
+        $erCount = \App\Models\LabOrder::where('patient_from', 'ER')->count();
+
         return [
-            'testCount' => [
-                ['name' => 'HEMATOLOGY', 'val' => \App\Models\Test::whereHas('department', function($q) { $q->where('name', 'HAEMATOLOGY'); })->count(), 'trend' => '0'],
-                ['name' => 'BIOCHEMISTRY', 'val' => \App\Models\Test::whereHas('department', function($q) { $q->where('name', 'BIOCHEMISTRY'); })->count(), 'trend' => '0'],
-                ['name' => 'SEROLOGY', 'val' => \App\Models\Test::whereHas('department', function($q) { $q->where('name', 'SEROLOGY'); })->count(), 'trend' => '0'],
-            ],
+            'testCount' => $testCount,
             'chartData' => [
                 'categories' => ['Billed', 'Collected', 'Completed', 'Pending'],
                 'series' => [
-                    ['name' => 'OP', 'data' => [\App\Models\LabOrder::where('patient_from', 'OP')->count(), \App\Models\Sample::where('status', 'Collected')->count(), \App\Models\Finding::count(), 0]],
-                    ['name' => 'IP', 'data' => [\App\Models\LabOrder::where('patient_from', 'IP')->count(), 0, 0, 0]],
-                    ['name' => 'ER', 'data' => [0, 0, 0, 0]],
+                    ['name' => 'OP', 'data' => [$opCount, (int) round($collectedSamples * ($opCount / max(1, $totalOrders))), (int) round($completedSamples * ($opCount / max(1, $totalOrders))), (int) round($pendingSamples * ($opCount / max(1, $totalOrders)))]],
+                    ['name' => 'IP', 'data' => [$ipCount, (int) round($collectedSamples * ($ipCount / max(1, $totalOrders))), (int) round($completedSamples * ($ipCount / max(1, $totalOrders))), (int) round($pendingSamples * ($ipCount / max(1, $totalOrders)))]],
+                    ['name' => 'ER', 'data' => [$erCount, (int) round($collectedSamples * ($erCount / max(1, $totalOrders))), (int) round($completedSamples * ($erCount / max(1, $totalOrders))), (int) round($pendingSamples * ($erCount / max(1, $totalOrders)))]],
                 ]
             ]
         ];

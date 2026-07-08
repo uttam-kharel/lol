@@ -65,9 +65,11 @@
             </div>
             <div class="flex items-center gap-2">
                 @if($patient['patientFrom'] === 'IP')
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border border-purple-400 text-purple-600 bg-purple-50">IP</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-purple-400 text-purple-600 bg-purple-50">IP</span>
+                @elseif($patient['patientFrom'] === 'ER')
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-red-400 text-red-600 bg-red-50">ER</span>
                 @else
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border border-blue-400 text-blue-500 bg-blue-50">OP</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-blue-400 text-blue-500 bg-blue-50">OP</span>
                 @endif
             </div>
         </x-table.cell>

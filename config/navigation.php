@@ -7,14 +7,11 @@ return [
             'name' => 'Investigation',
             'icon' => 'M19.428 15.428a2 2 0 0 0-1.022-.547l-2.387-.477a6 6 0 0 0-3.86.517l-.318.158a6 6 0 0 1-3.86.517L6.05 15.21a2 2 0 0 0-1.806.547M8 4h8l-1 1v5.172a2 2 0 0 0 .586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 0 0 9 10.172V5L8 4z',
             'color' => 'secondary',
-            'description' => 'Dashboard · Pathology · Setup · Display · Billing · Reports',
+            'description' => 'Dashboard · Pathology · Setup',
             'menus' => [
                 ['label' => 'Dashboard', 'href' => '/modules/investigation'],
                 ['label' => 'Pathology', 'href' => '/modules/investigation/pathology'],
-                ['label' => 'Setup', 'href' => '#'],
-                ['label' => 'Display', 'href' => '#'],
-                ['label' => 'Billing', 'href' => '#'],
-                ['label' => 'Reports', 'href' => '#'],
+                ['label' => 'Setup', 'href' => '/modules/settings/test-setup'],
             ]
         ],
         [
@@ -25,7 +22,7 @@ return [
             'description' => 'Dashboard · Patient',
             'menus' => [
                 ['label' => 'Dashboard', 'href' => '/modules/patient-administration'],
-                ['label' => 'Patient', 'href' => '#'],
+                ['label' => 'Patient', 'href' => '/modules/patient-administration/list'],
             ]
         ],
         [
@@ -35,9 +32,9 @@ return [
             'color' => 'warning',
             'description' => 'User Setup · Setup · Audit Logs',
             'menus' => [
-                ['label' => 'User Setup', 'href' => '/modules/user-management'],
-                ['label' => 'Setup', 'href' => '#'],
-                ['label' => 'Audit Logs', 'href' => '#'],
+                ['label' => 'User Setup', 'href' => '/modules/user-management/user-setup'],
+                ['label' => 'Setup', 'href' => '/modules/user-management/setup'],
+                ['label' => 'Audit Logs', 'href' => '/modules/user-management/audit-logs'],
             ]
         ],
         [
@@ -47,9 +44,7 @@ return [
             'color' => 'info',
             'description' => 'Lab Reports · Summary · Export',
             'menus' => [
-                ['label' => 'Lab Reports', 'href' => '#'],
-                ['label' => 'Summary', 'href' => '#'],
-                ['label' => 'Export', 'href' => '#'],
+                ['label' => 'Lab Reports', 'href' => '/modules/reports'],
             ]
         ],
         [
@@ -59,9 +54,7 @@ return [
             'color' => 'success',
             'description' => 'Invoices · Payments · Receipts',
             'menus' => [
-                ['label' => 'Invoices', 'href' => '#'],
-                ['label' => 'Payments', 'href' => '#'],
-                ['label' => 'Receipts', 'href' => '#'],
+                ['label' => 'Invoices', 'href' => '/modules/billing/invoices'],
             ]
         ],
         [
@@ -71,9 +64,10 @@ return [
             'color' => 'neutral',
             'description' => 'System · Configuration · Preferences',
             'menus' => [
-                ['label' => 'System', 'href' => '#'],
-                ['label' => 'Configuration', 'href' => '#'],
-                ['label' => 'Preferences', 'href' => '#'],
+                ['label' => 'Modules', 'href' => '/modules/settings'],
+                ['label' => 'Test Setup', 'href' => '/modules/settings/test-setup'],
+                ['label' => 'User Setup', 'href' => '/modules/settings/user-setup'],
+                ['label' => 'Role Setup', 'href' => '/modules/settings/role-setup'],
             ]
         ],
     ]

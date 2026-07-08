@@ -422,18 +422,22 @@ class PatientManager extends Component
                 $query->where('uhid', 'ilike', '%' . $this->identifierNo . '%');
             })
             ->when($this->activeTab !== 'All', function ($query) {
-                if ($this->activeTab === 'New Patients') {
-                    $query->whereDate('created_at', today());
-                }
+                match ($this->activeTab) {
+                    'New Patients' => $query->whereDate('created_at', today()),
+                    'Follow-up Patients' => $query->has('labOrders', '>', 1),
+                    'In Patients' => $query->whereHas('labOrders', fn($q) => $q->where('patient_type', 'IP')),
+                    'From Appointment' => $query->whereHas('labOrders', fn($q) => $q->where('patient_from', 'Appointment')),
+                    default => null,
+                };
             })
             ->orderBy('id', 'desc');
 
         $counts = [
             'All' => Patient::count(),
             'New Patients' => Patient::whereDate('created_at', today())->count(),
-            'Follow-up Patients' => 0,
-            'In Patients' => 0,
-            'From Appointment' => 0,
+            'Follow-up Patients' => Patient::has('labOrders', '>', 1)->count(),
+            'In Patients' => Patient::whereHas('labOrders', fn($q) => $q->where('patient_type', 'IP'))->count(),
+            'From Appointment' => Patient::whereHas('labOrders', fn($q) => $q->where('patient_from', 'Appointment'))->count(),
         ];
 
         return view('livewire.patient-admin.patient-manager', [

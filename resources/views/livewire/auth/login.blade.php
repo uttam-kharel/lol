@@ -143,7 +143,6 @@
                         <label class="text-xs font-semibold text-base-content/70 uppercase tracking-wider" for="password">
                             Password <span class="text-error ml-0.5">*</span>
                         </label>
-                        <a href="#" class="text-[11px] font-semibold text-primary/70 hover:text-primary transition-colors">Forgot?</a>
                     </div>
                     <div class="flex items-center gap-2.5 h-11 px-3 rounded-lg border bg-base-100 transition-all duration-200
                                 {{ $errors->has('password') ? 'border-error' : 'border-base-300 hover:border-base-content/30 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20' }}">

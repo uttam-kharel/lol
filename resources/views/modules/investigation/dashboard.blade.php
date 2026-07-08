@@ -2,9 +2,7 @@
 
 @section('module-title', 'Investigation')
 @section('module-icon')
-    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M19.428 15.428a2 2 0 0 0-1.022-.547l-2.387-.477a6 6 0 0 0-3.86.517l-.318.158a6 6 0 0 1-3.86.517L6.05 15.21a2 2 0 0 0-1.806.547M8 4h8l-1 1v5.172a2 2 0 0 0 .586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 0 0 9 10.172V5L8 4z"/>
-    </svg>
+    <x-heroicon-m-beaker class="w-4 h-4 text-primary" />
 @endsection
 
 @php $moduleName = 'Investigation'; @endphp
@@ -21,29 +19,19 @@
     <div class="flex items-center justify-between mb-5">
         <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary-content" viewBox="0 0 24 24" fill="currentColor">
-                    <rect x="3" y="3" width="4" height="4" rx="0.5"/>
-                    <rect x="10" y="3" width="4" height="4" rx="0.5"/>
-                    <rect x="17" y="3" width="4" height="4" rx="0.5"/>
-                    <rect x="3" y="10" width="4" height="4" rx="0.5"/>
-                    <rect x="10" y="10" width="4" height="4" rx="0.5"/>
-                    <rect x="17" y="10" width="4" height="4" rx="0.5"/>
-                    <rect x="3" y="17" width="4" height="4" rx="0.5"/>
-                    <rect x="10" y="17" width="4" height="4" rx="0.5"/>
-                    <rect x="17" y="17" width="4" height="4" rx="0.5"/>
-                </svg>
+                <x-heroicon-m-squares-plus class="w-4 h-4 text-primary-content" />
             </div>
             <h1 class="text-lg font-black text-base-content tracking-tight">Dashboard</h1>
         </div>
         <div class="dropdown dropdown-end">
             <div tabindex="0" role="button" class="btn btn-sm btn-ghost border border-base-300 gap-1.5 text-xs font-semibold">
                 Today
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                <x-heroicon-m-chevron-down class="w-3.5 h-3.5" />
             </div>
             <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-xl shadow-lg border border-base-200 w-40 p-1 mt-1 z-10">
-                <li><a class="text-xs">Today</a></li>
-                <li><a class="text-xs">This Week</a></li>
-                <li><a class="text-xs">This Month</a></li>
+                <li><a class="text-xs" href="?filter=today">Today</a></li>
+                <li><a class="text-xs" href="?filter=week">This Week</a></li>
+                <li><a class="text-xs" href="?filter=month">This Month</a></li>
             </ul>
         </div>
     </div>
@@ -66,7 +54,7 @@
                     </div>
 
                     {{-- Chart container --}}
-                    <div class="relative w-full h-[300px] mt-2">
+                    <div class="relative w-full h-[300px] mt-2" wire:ignore>
                         <div id="test-performed-chart" class="absolute inset-0"></div>
                     </div>
                 </div>
@@ -78,7 +66,7 @@
                     <div class="flex items-center justify-between">
                         <h3 class="font-extrabold text-[15px] text-base-content/80 tracking-tight">TAT</h3>
                         <button class="btn btn-ghost btn-sm btn-square text-base-content/40 border border-base-200 hover:border-base-300 rounded-lg shadow-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                            <x-heroicon-m-arrows-pointing-out class="w-3.5 h-3.5" />
                         </button>
                     </div>
                 </div>
@@ -96,7 +84,7 @@
                             <div class="dropdown dropdown-bottom">
                                 <div tabindex="0" role="button" class="btn btn-xs h-7 min-h-0 btn-ghost border border-base-300 gap-1.5 font-bold text-xs text-base-content/60 rounded-md px-2.5">
                                     All
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+                                    <x-heroicon-m-chevron-down class="w-3.5 h-3.5 opacity-50" />
                                 </div>
                             </div>
                         </div>
@@ -114,9 +102,9 @@
                                     <span class="text-[22px] font-black text-base-content leading-none">{{ $item['val'] }}</span>
                                     <span class="badge {{ str_contains($item['trend'], '-') ? 'badge-error' : 'badge-success' }} badge-sm {{ str_contains($item['trend'], '-') ? 'bg-error/10' : 'bg-success/10' }} {{ str_contains($item['trend'], '-') ? 'text-error' : 'text-success' }} font-bold gap-1 px-2 py-2.5 text-[10px]">
                                         @if(str_contains($item['trend'], '-'))
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                                            <x-heroicon-m-arrow-trending-up class="w-2.5 h-2.5" />
                                         @else
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                                            <x-heroicon-m-arrow-trending-down class="w-2.5 h-2.5" />
                                         @endif
                                         {{ $item['trend'] }}
                                     </span>
@@ -138,132 +126,76 @@
     </div>
 @endsection
 
-@push('scripts')
 <script src="{{ asset('vendor/chart.js/chart.umd.min.js') }}"></script>
 <script>
-    // Chart data from PHP (safe to inline — server-rendered)
-    const _dashboardChartData = {
-        categories: {!! json_encode($chartData['categories']) !!},
-        series: {!! json_encode($chartData['series']) !!}
-    };
+    (function() {
+        const chartData = {
+            categories: {!! json_encode($chartData['categories']) !!},
+            series: {!! json_encode($chartData['series']) !!}
+        };
 
-    // Holds the Chart.js instance so we can destroy it cleanly
-    window._investigationChart = window._investigationChart || null;
+        let chartInstance = null;
 
-    function destroyDashboardChart() {
-        if (window._investigationChart) {
-            window._investigationChart.destroy();
-            window._investigationChart = null;
+        function destroyChart() {
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
         }
-    }
 
-    function renderDashboardChart() {
-        destroyDashboardChart();
+        function renderChart() {
+            destroyChart();
+            const wrapper = document.getElementById('test-performed-chart');
+            if (!wrapper || typeof Chart === 'undefined') return;
 
-        const wrapper = document.getElementById('test-performed-chart');
-        if (!wrapper) return;
+            wrapper.innerHTML = '';
+            const canvas = document.createElement('canvas');
+            wrapper.appendChild(canvas);
 
-        // Clear the wrapper and create a fresh <canvas>
-        wrapper.innerHTML = '';
-        const canvas = document.createElement('canvas');
-        canvas.id = 'test-performed-canvas';
-        wrapper.appendChild(canvas);
+            const colors = ['#a0bdfa', '#fad390', '#32d4b4'];
+            const datasets = chartData.series.map((s, i) => ({
+                label: s.name,
+                data: s.data,
+                backgroundColor: colors[i] ?? colors[0],
+                borderRadius: 4,
+                borderSkipped: false,
+                barPercentage: 0.65,
+                categoryPercentage: 0.55,
+            }));
 
-        const colors = ['#a0bdfa', '#fad390', '#32d4b4'];
-
-        const datasets = _dashboardChartData.series.map((s, i) => ({
-            label: s.name,
-            data: s.data,
-            backgroundColor: colors[i] ?? colors[0],
-            borderRadius: 4,
-            borderSkipped: false,
-            barPercentage: 0.65,
-            categoryPercentage: 0.55,
-        }));
-
-        window._investigationChart = new Chart(canvas, {
-            type: 'bar',
-            data: {
-                labels: _dashboardChartData.categories,
-                datasets: datasets
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 700, easing: 'easeInOutQuart' },
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        align: 'center',
-                        labels: {
-                            color: '#6b7280',
-                            font: { size: 11, weight: '600', family: 'inherit' },
-                            boxWidth: 10,
-                            boxHeight: 10,
-                            borderRadius: 3,
-                            usePointStyle: true,
-                            pointStyle: 'circle',
-                            padding: 20
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: '#fff',
-                        titleColor: '#374151',
-                        bodyColor: '#6b7280',
-                        borderColor: '#e5e7eb',
-                        borderWidth: 1,
-                        padding: 10,
-                        callbacks: {
-                            label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}`
-                        }
-                    },
-                    datalabels: false
-                },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        border: { display: false },
-                        ticks: {
-                            color: '#8a92a6',
-                            font: { size: 12, weight: '600', family: 'inherit' }
-                        }
-                    },
-                    y: {
-                        min: 0,
-                        grid: {
-                            color: 'rgba(0,0,0,0.06)',
-                            drawBorder: false
+            chartInstance = new Chart(canvas, {
+                type: 'bar',
+                data: { labels: chartData.categories, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 700, easing: 'easeInOutQuart' },
+                    plugins: {
+                        legend: {
+                            position: 'bottom', align: 'center',
+                            labels: { color: '#6b7280', font: { size: 11, weight: '600', family: 'inherit' }, boxWidth: 10, boxHeight: 10, borderRadius: 3, usePointStyle: true, pointStyle: 'circle', padding: 20 }
                         },
-                        border: { display: false, dash: [4, 4] },
-                        ticks: {
-                            color: '#8a92a6',
-                            font: { size: 11, weight: '600', family: 'inherit' },
-                            maxTicksLimit: 8,
-                            stepSize: 20
-                        }
+                        tooltip: {
+                            backgroundColor: '#fff', titleColor: '#374151', bodyColor: '#6b7280',
+                            borderColor: '#e5e7eb', borderWidth: 1, padding: 10,
+                            callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}` }
+                        },
+                        datalabels: false
+                    },
+                    scales: {
+                        x: { grid: { display: false }, border: { display: false }, ticks: { color: '#8a92a6', font: { size: 12, weight: '600', family: 'inherit' } } },
+                        y: { min: 0, grid: { color: 'rgba(0,0,0,0.06)', drawBorder: false }, border: { display: false, dash: [4, 4] }, ticks: { color: '#8a92a6', font: { size: 11, weight: '600', family: 'inherit' }, maxTicksLimit: 8, stepSize: 20 } }
                     }
                 }
-            }
-        });
-    }
-
-    function loadChartJs(callback) {
-        if (window.Chart) {
-            callback();
-        } else {
-            console.error('[Dashboard] Chart.js not loaded');
+            });
         }
-    }
 
-    function initDashboardChart() {
-        loadChartJs(renderDashboardChart);
-    }
+        function init() {
+            if (typeof Chart !== 'undefined') renderChart();
+        }
 
-    // First full page load
-    document.addEventListener('DOMContentLoaded', initDashboardChart);
-
-    // Livewire SPA navigation
-    document.addEventListener('livewire:navigate', destroyDashboardChart);
-    document.addEventListener('livewire:navigated', initDashboardChart);
+        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('livewire:navigated', init);
+        if (document.readyState !== 'loading') init();
+    })();
 </script>
-@endpush

@@ -33,7 +33,7 @@ endpoints:
         name: labOrder_id
         description: 'The ID of the labOrder.'
         required: true
-        example: 16
+        example: 1
         type: integer
         enumValues: []
         exampleWasSpecified: false
@@ -51,7 +51,7 @@ endpoints:
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      labOrder_id: 16
+      labOrder_id: 1
       labOrder: 1
     queryParameters: []
     cleanQueryParameters: []

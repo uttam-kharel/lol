@@ -5,9 +5,7 @@
         <div class="absolute top-0 left-0 w-1 h-full bg-primary/40"></div>
         <div class="flex items-center gap-4">
             <div class="w-10 h-10 rounded-xl bg-orange-100 border border-orange-200 flex items-center justify-center text-primary group-hover:scale-110 transition-all duration-300 shadow-sm shadow-primary/20">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path d="M19.428 15.428a2 2 0 0 0-1.022-.547l-2.387-.477a6 6 0 0 0-3.86.517l-.318.158a6 6 0 0 1-3.86.517L6.05 15.21a2 2 0 0 0-1.806.547M8 4h8l-1 1v5.172a2 2 0 0 0 .586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 0 0 9 10.172V5L8 4z" />
-                </svg>
+                <x-heroicon-m-beaker class="w-5 h-5" />
             </div>
             <div>
                 <h1 class="text-lg font-black text-base-content tracking-tight uppercase leading-none mb-1.5">Investigation Setup</h1>
@@ -17,13 +15,11 @@
 
         <div class="flex items-center gap-2">
             <div class="relative group">
-                <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-base-content/30 transition-colors group-focus-within:text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                </svg>
+                <x-heroicon-m-magnifying-glass class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-base-content/30 transition-colors group-focus-within:text-primary" />
                 <input wire:model.live="search" type="text" placeholder="Search investigations..." class="h-8 bg-base-200/50 border-none rounded-lg pl-9 pr-4 text-[11px] font-semibold focus:ring-2 focus:ring-primary/20 focus:bg-base-100 transition-all w-64 placeholder:text-base-content/30">
             </div>
             <button wire:click="create" class="btn btn-primary btn-sm h-8 min-h-8 rounded-lg text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg>
+                <x-heroicon-m-plus class="w-3 h-3" />
                 Add Test
             </button>
         </div>
@@ -33,11 +29,11 @@
     <div class="grid grid-cols-4 gap-2 shrink-0">
         <div class="bg-base-100 rounded-xl p-3 border border-base-200 flex items-center justify-between shadow-sm">
             <div class="text-[10px] font-bold text-base-content/40 uppercase tracking-widest">Total Tests</div>
-            <div class="text-xs font-black text-primary">{{ \App\Models\Test::count() }}</div>
+            <div class="text-xs font-black text-primary">{{ $totalTests }}</div>
         </div>
         <div class="bg-base-100 rounded-xl p-3 border border-base-200 flex items-center justify-between shadow-sm">
             <div class="text-[10px] font-bold text-base-content/40 uppercase tracking-widest">Departments</div>
-            <div class="text-xs font-black text-secondary">{{ \App\Models\TestDepartment::count() }}</div>
+            <div class="text-xs font-black text-secondary">{{ $totalDepartments }}</div>
         </div>
     </div>
 
@@ -90,10 +86,10 @@
                             <td class="px-4 py-2 text-center">
                                 <div class="flex items-center justify-center gap-2">
                                     <button wire:click="edit({{ $test->id }})" class="w-7 h-7 rounded-lg bg-base-200 text-base-content/60 hover:bg-primary/20 hover:text-primary transition-all flex items-center justify-center">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5m-1.414-9.414a2 2 0 1 1 2.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                        <x-heroicon-m-pencil class="w-3.5 h-3.5" />
                                     </button>
                                     <button onclick="confirm('Delete this test?') || event.stopImmediatePropagation()" wire:click="delete({{ $test->id }})" class="w-7 h-7 rounded-lg bg-base-200 text-base-content/60 hover:bg-error/20 hover:text-error transition-all flex items-center justify-center">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M19 7l-.867 12.142A2 2 0 0 1 16.138 21H7.862a2 2 0 0 1-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v3M4 7h16"/></svg>
+                                        <x-heroicon-m-trash class="w-3.5 h-3.5" />
                                     </button>
                                 </div>
                             </td>
@@ -102,7 +98,7 @@
                         <tr>
                             <td colspan="6" class="text-center py-20">
                                 <div class="flex flex-col items-center gap-3 opacity-20">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                    <x-heroicon-m-computer-desktop class="w-12 h-12" />
                                     <span class="text-[10px] font-bold uppercase tracking-[0.3em]">No investigations configured</span>
                                 </div>
                             </td>
@@ -132,7 +128,7 @@
                     <p class="text-[10px] font-bold text-base-content/40 uppercase tracking-widest mt-1">Configure test clinical & pricing data</p>
                 </div>
                 <button @click="showModal = false" class="w-8 h-8 rounded-full bg-base-200/50 flex items-center justify-center text-base-content/40 hover:text-base-content transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="m18 6-12 12m0-6 12 12"/></svg>
+                    <x-heroicon-m-x-mark class="w-4 h-4" />
                 </button>
             </div>
 

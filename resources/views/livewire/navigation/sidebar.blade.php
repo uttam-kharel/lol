@@ -6,11 +6,8 @@
     <button @click="sidebarExpanded = !sidebarExpanded"
         class="absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-primary text-primary-content flex items-center justify-center shadow-lg hover:scale-110 transition-all z-50 border-[3px] border-base-100"
         title="Toggle Sidebar">
-        <svg xmlns="http://www.w3.org/2000/svg" :class="sidebarExpanded ? 'rotate-180' : ''"
-            class="w-3.5 h-3.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5">
-            <path d="M15 18l-6-6 6-6" />
-        </svg>
+        <x-heroicon-m-chevron-left :class="sidebarExpanded ? 'rotate-180' : ''"
+            class="!w-3.5 !h-3.5 transition-transform duration-300" />
     </button>
 
     {{-- Sidebar Header --}}
@@ -98,23 +95,14 @@
                         <div class="px-2 pt-2 pb-2 mb-1 border-b border-base-200 shrink-0">
                             <div class="font-bold text-xs text-base-content mb-2 px-1">{{ $item['label'] }}</div>
                             <div class="relative">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                    class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-base-content/40"
-                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <circle cx="11" cy="11" r="8" />
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                </svg>
+                                <x-heroicon-m-magnifying-glass class="!w-3.5 !h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-base-content/40" />
                                 <input type="text" x-model="searchQuery" placeholder="Search menus..."
                                     class="w-full bg-base-200 text-[11px] font-semibold rounded-lg pl-8 pr-7 h-7 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-transparent focus:border-primary/40 transition-all text-base-content placeholder:text-base-content/40"
                                     @click.stop />
                                 <button x-show="searchQuery.length > 0" @click.stop="searchQuery = ''"
                                     class="absolute right-2 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content transition-colors"
                                     style="display:none;">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2">
-                                        <line x1="18" y1="6" x2="6" y2="18" />
-                                        <line x1="6" y1="6" x2="18" y2="18" />
-                                    </svg>
+                                    <x-heroicon-m-x-mark class="!w-3.5 !h-3.5" />
                                 </button>
                             </div>
                         </div>
@@ -130,11 +118,7 @@
                             @endforeach
                             <div x-show="searchQuery !== '' && !Array.from($el.parentElement.children).some(child => child.tagName === 'A' && child.style.display !== 'none')"
                                 class="px-3 py-8 text-center flex flex-col items-center gap-2" style="display:none;">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-base-content/20"
-                                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                    <circle cx="11" cy="11" r="8" />
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                </svg>
+                                <x-heroicon-m-magnifying-glass class="w-6 h-6 text-base-content/20" />
                                 <div class="text-[10px] font-bold text-base-content/50 uppercase tracking-wider">No
                                     matches</div>
                             </div>

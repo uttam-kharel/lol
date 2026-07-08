@@ -1,6 +1,11 @@
-@extends('layouts.app')
+@extends('layouts.module', ['moduleName' => $moduleConfig->name ?? 'User Management'])
 
-@section('content')
+@section('breadcrumbs')
+    <x-navigation.breadcrumb-item :href="route('module.show', ['module' => 'user-management'])">User Management</x-navigation.breadcrumb-item>
+    <x-navigation.breadcrumb-item>{{ ucwords(str_replace('-', ' ', $submodule ?? '')) }}</x-navigation.breadcrumb-item>
+@endsection
+
+@section('module-content')
 <div class="h-full overflow-hidden">
     @if($submodule === 'user-setup')
         <livewire:user-management.user-setup />

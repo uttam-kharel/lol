@@ -42,7 +42,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button wire:click="create" class="btn btn-primary btn-sm h-8 min-h-8 rounded-lg text-[10px] font-black uppercase tracking-widest px-6 shadow-lg shadow-primary/20">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                <x-heroicon-m-plus class="!w-3.5 !h-3.5" stroke-width="3" />
                 Add User
             </button>
         </div>
@@ -98,7 +98,7 @@
                             <td class="px-6 text-right">
                                 <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                     <button wire:click="edit({{ $user->id }})" class="w-8 h-8 rounded-lg bg-base-200 text-base-content/60 hover:bg-primary hover:text-white transition-all flex items-center justify-center">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
+                                        <x-heroicon-m-pencil class="!w-4 !h-4" stroke-width="2.5" />
                                     </button>
                                 </div>
                             </td>

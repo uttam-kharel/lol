@@ -1,83 +1,136 @@
-@extends('layouts.app')
+@extends('layouts.module', ['moduleName' => $moduleConfig->name ?? 'User Management'])
 
-@section('content')
-<div class="animate-fade-in flex flex-col h-full overflow-hidden bg-base-200/30 p-8 font-sans">
+@section('breadcrumbs')
+    <x-navigation.breadcrumb-item :href="route('module.show', ['module' => 'user-management'])">User Management</x-navigation.breadcrumb-item>
+    <x-navigation.breadcrumb-item>Dashboard</x-navigation.breadcrumb-item>
+@endsection
 
-    {{-- Main Container Wrapper --}}
-    <div class="bg-white rounded-3xl p-10 shadow-sm border border-base-200 flex flex-col h-full max-w-[1200px] mx-auto w-full">
-
-        {{-- Breadcrumb Header --}}
-        <div class="flex items-center gap-3 mb-10 text-xs font-bold">
-            <div class="w-6 h-6 rounded-lg bg-primary/10 flex items-center justify-center text-primary shadow-sm border border-primary/10">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
-                </svg>
-            </div>
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-base-content/20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5"><path d="m9 18 6-6-6-6"/></svg>
-            <span class="text-base-content/40 uppercase tracking-widest">Dashboard</span>
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-base-content/20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5"><path d="m9 18 6-6-6-6"/></svg>
-            <span class="text-base-content/60 uppercase tracking-widest">User</span>
+@section('module-content')
+<div class="space-y-6 pb-10">
+    <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center shadow-sm border border-warning/20">
+            <x-heroicon-m-users class="w-5 h-5 text-warning" />
         </div>
+        <div>
+            <h1 class="text-xl font-black text-base-content tracking-tight">{{ $moduleConfig->name ?? 'User Management' }}</h1>
+            <p class="text-[11px] font-bold text-base-content/40 uppercase tracking-widest leading-none mt-1.5">System Accounts & Access Control</p>
+        </div>
+    </div>
 
-        {{-- Cards Grid --}}
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-            {{-- User Setup Card --}}
-            <a wire:navigate href="{{ route('module.show', ['module' => 'user-management', 'submodule' => 'user-setup']) }}"
-               class="group flex flex-col bg-white rounded-2xl border border-base-200 p-8 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                <div class="flex items-center gap-6">
-                    <div class="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center text-secondary border border-secondary/20 group-hover:bg-secondary group-hover:text-white transition-all duration-300 shadow-inner">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                        </svg>
-                    </div>
-                    <div class="flex flex-col">
-                        <h2 class="text-lg font-black text-primary uppercase tracking-tight leading-none mb-1.5">User Setup</h2>
-                        <span class="text-[10px] font-bold text-base-content/30 uppercase tracking-[0.2em]">User Role</span>
-                    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-base-100 border border-base-200 rounded-xl p-5 transition-all duration-200 hover:shadow-md hover:border-base-300">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-base-content/40 mb-1.5">Active Users</p>
+                    <p class="text-2xl font-black text-base-content tracking-tight">{{ $activeUsers }}</p>
                 </div>
-            </a>
-
-            {{-- Setup Card --}}
-            <a wire:navigate href="{{ route('module.show', ['module' => 'user-management', 'submodule' => 'setup']) }}"
-               class="group flex flex-col bg-white rounded-2xl border border-base-200 p-8 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                <div class="flex items-center gap-6">
-                    <div class="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center text-secondary border border-secondary/20 group-hover:bg-secondary group-hover:text-white transition-all duration-300 shadow-inner">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                    </div>
-                    <div class="flex flex-col">
-                        <h2 class="text-lg font-black text-primary uppercase tracking-tight leading-none mb-1.5">Setup</h2>
-                        <span class="text-[10px] font-bold text-base-content/30 uppercase tracking-[0.2em]">Position Department</span>
-                    </div>
-                </div>
-            </a>
-
-            {{-- Audit Logs Card --}}
-            <div class="group flex flex-col bg-white rounded-2xl border border-base-200 p-8 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 opacity-60">
-                <div class="flex items-center gap-6">
-                    <div class="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center text-secondary border border-secondary/20 shadow-inner">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z" />
-                        </svg>
-                    </div>
-                    <div class="flex flex-col">
-                        <h2 class="text-lg font-black text-primary uppercase tracking-tight leading-none mb-1.5">Audit Logs</h2>
-                        <span class="text-[10px] font-bold text-base-content/30 uppercase tracking-[0.2em]">Audit Logs</span>
-                    </div>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-success/10 text-success border-success/20">
+                    <x-heroicon-m-check-circle class="w-5 h-5" />
                 </div>
             </div>
-
+            <div class="flex items-center gap-1.5 mt-2 pt-3 border-t border-base-100">
+                <x-heroicon-m-arrow-trending-up class="w-3.5 h-3.5 text-success" />
+                <span class="text-xs font-bold text-success">+{{ $activeUsers }}</span>
+                <span class="text-[10px] text-base-content/40">active</span>
+            </div>
         </div>
 
-        {{-- Footer Detail --}}
-        <div class="mt-auto pt-10 border-t border-dotted border-base-200 flex items-center justify-between opacity-30">
-            <span class="text-[9px] font-black uppercase tracking-[0.3em]">Midas Health Information Systems v4.0</span>
-            <span class="text-[9px] font-black uppercase tracking-[0.3em]">&copy; 2026 LIS</span>
+        <div class="bg-base-100 border border-base-200 rounded-xl p-5 transition-all duration-200 hover:shadow-md hover:border-base-300">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-base-content/40 mb-1.5">Total Users</p>
+                    <p class="text-2xl font-black text-base-content tracking-tight">{{ $totalUsers }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-base-200/50 text-base-content/60 border-base-200">
+                    <x-heroicon-m-users class="w-5 h-5" />
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 mt-2 pt-3 border-t border-base-100">
+                <x-heroicon-m-arrow-trending-up class="w-3.5 h-3.5 text-base-content/40" />
+                <span class="text-xs font-bold text-base-content/60">{{ $totalUsers }}</span>
+                <span class="text-[10px] text-base-content/40">registered</span>
+            </div>
         </div>
 
+        <div class="bg-base-100 border border-base-200 rounded-xl p-5 transition-all duration-200 hover:shadow-md hover:border-base-300">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-base-content/40 mb-1.5">With Role</p>
+                    <p class="text-2xl font-black text-base-content tracking-tight">{{ $usersWithRole }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-accent/10 text-accent border-accent/20">
+                    <x-heroicon-m-key class="w-5 h-5" />
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 mt-2 pt-3 border-t border-base-100">
+                <x-heroicon-m-shield-check class="w-3.5 h-3.5 text-accent" />
+                <span class="text-xs font-bold text-accent">{{ $totalUsers > 0 ? round(($usersWithRole / $totalUsers) * 100) : 0 }}%</span>
+                <span class="text-[10px] text-base-content/40">assigned</span>
+            </div>
+        </div>
+
+        <div class="bg-base-100 border border-base-200 rounded-xl p-5 transition-all duration-200 hover:shadow-md hover:border-base-300">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex-1 min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-base-content/40 mb-1.5">Uptime</p>
+                    <p class="text-2xl font-black text-base-content tracking-tight">{{ floor(microtime(true) - $_SERVER['REQUEST_TIME'] ?? time()) / 86400 > 1 ? number_format((microtime(true) - ($_SERVER['REQUEST_TIME'] ?? time())) / 86400, 1) . 'd' : 'Online' }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-success/10 text-success border-success/20">
+                    <x-heroicon-m-signal class="w-5 h-5" />
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 mt-2 pt-3 border-t border-base-100">
+                <x-heroicon-m-check-circle class="w-3.5 h-3.5 text-success" />
+                <span class="text-xs font-bold text-success">Running</span>
+                <span class="text-[10px] text-base-content/40">since {{ date('M j, Y', $_SERVER['REQUEST_TIME'] ?? time()) }}</span>
+            </div>
+        </div>
+    </div>
+
+    <h3 class="text-sm font-black text-base-content tracking-tight mt-4 flex items-center gap-2">
+        <x-heroicon-m-arrow-right-on-rectangle class="w-4 h-4 text-warning" />
+        Quick Actions
+    </h3>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a wire:navigate href="{{ route('module.show', ['module' => 'user-management', 'submodule' => 'user-setup']) }}"
+           class="group bg-base-100 border border-base-200 rounded-xl px-5 py-6 shadow-sm hover:shadow-md hover:border-warning/40 transition-all duration-200">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center text-warning border border-warning/20 group-hover:bg-warning group-hover:text-white transition-all duration-200">
+                    <x-heroicon-m-user-plus class="w-6 h-6" stroke-width="1.5" />
+                </div>
+                <div class="min-w-0">
+                    <h2 class="text-sm font-black text-base-content tracking-tight group-hover:text-warning transition-colors">User Setup</h2>
+                    <p class="text-[10px] font-bold text-base-content/30 uppercase tracking-[0.15em] mt-0.5">Create & Manage Accounts</p>
+                </div>
+            </div>
+        </a>
+
+        <a wire:navigate href="{{ route('module.show', ['module' => 'user-management', 'submodule' => 'role-setup']) }}"
+           class="group bg-base-100 border border-base-200 rounded-xl px-5 py-6 shadow-sm hover:shadow-md hover:border-warning/40 transition-all duration-200">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center text-warning border border-warning/20 group-hover:bg-warning group-hover:text-white transition-all duration-200">
+                    <x-heroicon-m-shield-check class="w-6 h-6" stroke-width="1.5" />
+                </div>
+                <div class="min-w-0">
+                    <h2 class="text-sm font-black text-base-content tracking-tight group-hover:text-warning transition-colors">Role Setup</h2>
+                    <p class="text-[10px] font-bold text-base-content/30 uppercase tracking-[0.15em] mt-0.5">Permissions & Access Levels</p>
+                </div>
+            </div>
+        </a>
+
+        <a wire:navigate href="{{ route('module.show', ['module' => 'user-management', 'submodule' => 'setup']) }}"
+           class="group bg-base-100 border border-base-200 rounded-xl px-5 py-6 shadow-sm hover:shadow-md hover:border-warning/40 transition-all duration-200">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center text-warning border border-warning/20 group-hover:bg-warning group-hover:text-white transition-all duration-200">
+                    <x-heroicon-m-cog-6-tooth class="w-6 h-6" stroke-width="1.5" />
+                </div>
+                <div class="min-w-0">
+                    <h2 class="text-sm font-black text-base-content tracking-tight group-hover:text-warning transition-colors">Setup</h2>
+                    <p class="text-[10px] font-bold text-base-content/30 uppercase tracking-[0.15em] mt-0.5">Module & System Configuration</p>
+                </div>
+            </div>
+        </a>
     </div>
 </div>
 @endsection

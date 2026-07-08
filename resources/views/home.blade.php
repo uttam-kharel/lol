@@ -16,8 +16,8 @@
     </div>
 
     {{-- Quick stats row --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 mb-8">
-        @php
+    <!-- <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 mb-8"> 
+         @php
             $moduleCount = count(config('navigation.modules'));
         @endphp
         <x-layout.stat-card
@@ -68,14 +68,14 @@
                 </svg>
             </x-slot:icon>
         </x-layout.stat-card>
-    </div>
+    </div> -->
 
     {{-- Section heading --}}
     <div class="flex items-center justify-between mb-4">
         <h2 class="text-sm font-black uppercase tracking-widest text-base-content/50">Modules</h2>
-        <a wire:navigate.hover href="#" class="text-xs font-semibold text-primary/70 hover:text-primary transition-colors flex items-center gap-1">
+        <a wire:navigate.hover href="{{ url('/modules') }}" class="text-xs font-semibold text-primary/70 hover:text-primary transition-colors flex items-center gap-1">
             All modules
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+            <x-heroicon-m-chevron-right class="w-3.5 h-3.5" />
         </a>
     </div>
 

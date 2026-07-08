@@ -83,6 +83,8 @@ class TestSetup extends Component
             'tests' => $tests,
             'departments' => TestDepartment::orderBy('name')->get(),
             'groups' => \App\Models\TestGroup::orderBy('name')->get(),
+            'totalTests' => Test::count(),
+            'totalDepartments' => TestDepartment::count(),
         ]);
     }
 }

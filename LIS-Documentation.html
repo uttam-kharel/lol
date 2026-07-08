@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Laboratory Information System (LIS)</title>
+    <style>* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #1f2937;
+    background: #f8fafc;
+    line-height: 1.7;
+    font-size: 11pt;
+    padding: 0;
+}
+
+.page {
+    max-width: 210mm;
+    margin: 0 auto;
+    background: white;
+    padding: 25mm 20mm;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    min-height: 100vh;
+}
+
+h1 {
+    font-size: 22pt;
+    color: #0047AB;
+    border-bottom: 3px solid #0047AB;
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+    margin-top: 0;
+}
+
+h2 {
+    font-size: 16pt;
+    color: #0047AB;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin-top: 35px;
+    margin-bottom: 15px;
+    page-break-after: avoid;
+}
+
+h3 {
+    font-size: 13pt;
+    color: #1e293b;
+    margin-top: 25px;
+    margin-bottom: 10px;
+    page-break-after: avoid;
+}
+
+h4 {
+    font-size: 11pt;
+    color: #475569;
+    margin-top: 20px;
+    margin-bottom: 8px;
+}
+
+p {
+    margin-bottom: 10px;
+    text-align: justify;
+}
+
+ul, ol {
+    margin: 8px 0 15px 20px;
+}
+
+li {
+    margin-bottom: 4px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0;
+    font-size: 9pt;
+    page-break-inside: avoid;
+}
+
+th {
+    background: #0047AB;
+    color: white;
+    padding: 6px 10px;
+    text-align: left;
+    font-weight: 600;
+}
+
+td {
+    padding: 5px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+}
+
+tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+code {
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 9pt;
+    font-family: 'Fira Code', 'Cascadia Code', monospace;
+    color: #7C3AED;
+}
+
+pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 12px 16px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 12px 0;
+    font-size: 9pt;
+    line-height: 1.5;
+}
+
+pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+}
+
+blockquote {
+    border-left: 4px solid #0047AB;
+    padding: 8px 16px;
+    margin: 15px 0;
+    background: #f0f7ff;
+    border-radius: 0 6px 6px 0;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 25px 0;
+}
+
+strong {
+    color: #0f172a;
+}
+
+a { color: #0047AB; text-decoration: none; }
+
+@media print {
+    @page { size: A4; margin: 15mm; }
+    body { background: white; }
+    .page { box-shadow: none; padding: 0; }
+    h2 { page-break-before: always; }
+    h2:first-of-type { page-break-before: auto; }
+    table { font-size: 8pt; }
+    pre { font-size: 8pt; }
+}</style>
+</head>
+<body>
+    <div class="page">
+        <h1>Laboratory Information System (LIS)</h1>
+<p><strong>Version 1.0.0</strong> — July 2026</p>
+<p>A comprehensive Laboratory Information System built with <strong>Laravel 12</strong>, <strong>Livewire 3</strong>, <strong>Tailwind CSS v4</strong>, and <strong>DaisyUI</strong> for managing lab workflows, sample tracking, test results, and patient administration.</p>
+<hr />
+<h2>Table of Contents</h2>
+<ol>
+<li><a href="#1-system-overview">System Overview</a></li>
+<li><a href="#2-features">Features</a></li>
+<li><a href="#3-modules">Modules</a></li>
+<li><a href="#4-tech-stack">Tech Stack</a></li>
+<li><a href="#5-architecture">Architecture</a></li>
+<li><a href="#6-data-model">Data Model</a></li>
+<li><a href="#7-installation--deployment">Installation &amp; Deployment</a></li>
+<li><a href="#8-algorithms--data-structures">Algorithms &amp; Data Structures</a></li>
+<li><a href="#9-validation-system">Validation System</a></li>
+<li><a href="#10-uiux-design-system">UI/UX Design System</a></li>
+<li><a href="#11-changelog">Changelog</a></li>
+<li><a href="#12-project-status">Project Status</a></li>
+</ol>
+<hr />
+<h2>1. System Overview</h2>
+<p>This is a <strong>Laboratory Information System</strong> — a web application for managing lab workflows: patient registration, billing, sample collection, findings entry, verification, report dispatch, and user/role management.</p>
+<p>It is <strong>not</strong> a general-purpose algorithm library. However, it contains <strong>17 documented algorithms</strong> (in <code>Algorithim.md</code>) plus several implicit implementations.</p>
+<p>None of the classic CS algorithms (binary search, DFS, BFS, Dijkstra, quick sort, etc.) are implemented from scratch. The project uses:</p>
+<ul>
+<li>Laravel's built-in query builder and Eloquent ORM for database operations</li>
+<li>Laravel Collection for data manipulation</li>
+<li>Database <code>ORDER BY</code> clauses for sorting</li>
+<li>SQL <code>LIKE</code> queries for searching</li>
+<li>Pattern matching (regex) for validation</li>
+<li>Business logic state machines for workflow progression</li>
+</ul>
+<h3>Core Workflow</h3>
+<pre><code>Patient Registration → Billing &amp; Test Ordering → Sample Collection
+    → Findings Entry → Verification → Report Dispatch
+</code></pre>
+<h3>Key Design Decisions</h3>
+<ul>
+<li><strong>Livewire 3 + Alpine.js</strong> for reactive UI without building a full SPA</li>
+<li><strong>SPA-style navigation</strong> via <code>wire:navigate</code> for smooth page transitions</li>
+<li><strong>CSS-only theme switching</strong> — dark/light themes toggle without JavaScript flicker</li>
+<li><strong>Database-driven modules</strong> — modules, navigation, and permissions are configurable at runtime</li>
+<li><strong>Heroicons Mini (20×20)</strong> — consistent icon system using <code>blade-ui-kit/blade-heroicons</code></li>
+</ul>
+<hr />
+<h2>2. Features</h2>
+<h3>Core Modules</h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Investigation</strong></td>
+<td>Pathology dashboard with tab-based workflow (Collection → Entry → Verification → Dispatch)</td>
+</tr>
+<tr>
+<td><strong>Patient Administration</strong></td>
+<td>Patient registration, UHID generation, billing, demographic analytics</td>
+</tr>
+<tr>
+<td><strong>User Management</strong></td>
+<td>User CRUD, role-based permissions, privilege tree mapping</td>
+</tr>
+<tr>
+<td><strong>Reports</strong></td>
+<td>Tabular lab order reports with status tracking</td>
+</tr>
+<tr>
+<td><strong>Billing</strong></td>
+<td>Invoice generation, payment tracking</td>
+</tr>
+<tr>
+<td><strong>Settings</strong></td>
+<td>Dynamic module, test, department, and parameter configuration</td>
+</tr>
+</tbody>
+</table>
+<h3>UI/UX Features</h3>
+<ul>
+<li>Dark/Light theme support (CSS-only, no JS flicker)</li>
+<li>Poppins font family with full weight range (100–900)</li>
+<li>Module switcher modal (Ctrl+E keyboard shortcut)</li>
+<li>Full-text search across modules</li>
+<li>Responsive sidebar navigation per module</li>
+<li>Real-time toast notifications</li>
+<li>Chart.js dashboards with age/gender distributions</li>
+<li>Barcode generation for sample stickers (Code 128 font)</li>
+<li>Printable lab report previews with department-grouped results</li>
+<li>Loading states on all async actions (spinners, disabled buttons)</li>
+<li>SPA navigation with <code>wire:navigate</code> (no full page reloads)</li>
+</ul>
+<hr />
+<h2>3. Modules</h2>
+<h3>3.1 Investigation Module</h3>
+<p>The investigation module is the core of the system. It provides a tab-based workflow interface:</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Purpose</th>
+<th>Status Filter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sample Collection</td>
+<td>Mark samples as collected, print barcode stickers</td>
+<td>Pending / Collected</td>
+</tr>
+<tr>
+<td>Findings Entry</td>
+<td>Enter test results per parameter</td>
+<td>Collected / Finding Entered</td>
+</tr>
+<tr>
+<td>Verification</td>
+<td>Verify entered findings</td>
+<td>Finding Entered / Verified</td>
+</tr>
+<tr>
+<td>Dispatch</td>
+<td>Dispatch verified reports</td>
+<td>Verified / Dispatched</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key Components:</strong></p>
+<ul>
+<li><code>App\Livewire\Investigation\PathologyMain</code> — Main dashboard with pill filters, tab switching</li>
+<li><code>App\Livewire\Investigation\PatientModals</code> — Collection, findings, verification, dispatch modals</li>
+<li><code>App\Http\Controllers\Investigation\PatientDataController</code> — Data API endpoints for dashboard</li>
+</ul>
+<h3>3.2 Patient Administration</h3>
+<p>Handles patient registration, test ordering, and billing:</p>
+<ul>
+<li>Patient registration with UHID generation (<code>UHID{YYMM}{XXXX}</code>)</li>
+<li>Demographic analytics (age distribution, gender ratio, doctor-wise load)</li>
+<li>Scheme-driven pricing (Insurance, Government, General)</li>
+<li>Billing with test selection and net payable calculation</li>
+<li>Lab order and bill number generation</li>
+</ul>
+<p><strong>Key Component:</strong> <code>App\Livewire\PatientAdmin\PatientManager</code></p>
+<h3>3.3 User Management</h3>
+<ul>
+<li>User CRUD with password hashing (bcrypt)</li>
+<li>Role-based access control via Spatie <code>laravel-permission</code></li>
+<li>Hierarchical privilege tree mapping (Module → Submodule → Leaf → Actions)</li>
+<li>4 actions per permission: create, read, update, delete</li>
+</ul>
+<p><strong>Key Components:</strong></p>
+<ul>
+<li><code>App\Livewire\Setup\UserSetup</code> — User creation/editing</li>
+<li><code>App\Livewire\Setup\RoleSetup</code> — Role permission mapping</li>
+<li><code>App\Livewire\UserManagement\UserSetup</code> — Alternative user management UI</li>
+</ul>
+<h3>3.4 Settings</h3>
+<ul>
+<li>Module management (enable/disable, order)</li>
+<li>Test department configuration</li>
+<li>Test definition with parameters, reference ranges, pricing</li>
+<li>Navigation item configuration</li>
+</ul>
+<p><strong>Key Components:</strong></p>
+<ul>
+<li><code>App\Livewire\Setup\ModuleSetup</code> — Module CRUD</li>
+<li><code>App\Livewire\PatientAdmin\Setup\TestSetup</code> — Test definition</li>
+<li><code>App\Livewire\PatientAdmin\Setup\DepartmentSetup</code> — Department management</li>
+</ul>
+<hr />
+<h2>4. Tech Stack</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Backend</strong></td>
+<td>Laravel 12 (PHP 8.4)</td>
+</tr>
+<tr>
+<td><strong>Frontend Framework</strong></td>
+<td>Livewire 3 + Alpine.js</td>
+</tr>
+<tr>
+<td><strong>CSS Framework</strong></td>
+<td>Tailwind CSS v4 + DaisyUI</td>
+</tr>
+<tr>
+<td><strong>Typography</strong></td>
+<td>Poppins (local woff2, weights 100–900)</td>
+</tr>
+<tr>
+<td><strong>Charts</strong></td>
+<td>Chart.js 4 (CDN)</td>
+</tr>
+<tr>
+<td><strong>Authentication</strong></td>
+<td>Laravel Auth + Spatie <code>laravel-permission</code></td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td>PostgreSQL (production) / SQLite (development)</td>
+</tr>
+<tr>
+<td><strong>Icons</strong></td>
+<td>Blade Heroicons v2 (Mini 20×20 set)</td>
+</tr>
+<tr>
+<td><strong>Build Tool</strong></td>
+<td>Vite 7 + <code>laravel-vite-plugin</code></td>
+</tr>
+<tr>
+<td><strong>Containerization</strong></td>
+<td>Docker (Nginx, PHP-FPM, Node, PostgreSQL)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>5. Architecture</h2>
+<h3>Directory Structure</h3>
+<pre><code>app/
+├── Livewire/                    # Livewire 3 components
+│   ├── Auth/                    # Login / Logout
+│   ├── Investigation/           # Pathology workflow components
+│   │   ├── PathologyMain.php    # Main dashboard with filters
+│   │   └── PatientModals.php    # All workflow modals
+│   ├── Navigation/              # Dynamic sidebar component
+│   ├── PatientAdmin/            # Patient registration, billing
+│   │   ├── PatientManager.php   # Core patient + billing logic
+│   │   └── Setup/               # Test, department, group setup
+│   ├── Setup/                   # System configuration
+│   │   ├── UserSetup.php        # User CRUD
+│   │   ├── RoleSetup.php        # Role-permission mapping
+│   │   └── ModuleSetup.php      # Module management
+│   └── UserManagement/          # User management (alt UI)
+├── Http/
+│   ├── Controllers/
+│   │   ├── ModuleController.php         # Module routing hub
+│   │   ├── PatientAdminController.php   # Dashboard data API
+│   │   ├── Investigation/              # Investigation data APIs
+│   │   └── Auth/                        # Login controller
+│   └── Middleware/                       # Auth, validation middleware
+├── Models/                              # 13 Eloquent models
+├── Services/
+│   ├── ModuleNavigationProvider.php     # Navigation resolution
+│   └── NavigationService.php            # Sidebar menu builder
+├── Rules/                               # Custom validation rules
+│   ├── ValidAgeFormat.php
+│   └── ValidPhoneFormat.php
+└── Validation/                          # Form request validators
+    └── TestSetupRules.php
+
+resources/
+├── css/
+│   ├── app.css                   # Tailwind + custom styles
+│   ├── themes/                   # lis-light, lis-dark themes
+│   └── fonts/                    # Poppins font faces
+├── js/                           # Bootstrap + Axios
+└── views/
+    ├── layouts/                  # base, app, module, guest
+    ├── components/               # Reusable Blade components
+    ├── livewire/                 # Livewire component views
+    └── modules/                  # Module page views
+
+config/
+├── navigation.php                # Sidebar menu definitions
+├── app.php                       # App name, version, config
+├── permission.php                # Spatie permission config
+└── database.php                  # DB connection settings
+</code></pre>
+<h3>Request Flow</h3>
+<pre><code>Browser Request → Nginx → PHP-FPM → Laravel Router
+    → ModuleController::show($module, $submodule)
+        → Fetches Module model
+        → Routes to specific view/data provider
+        → Returns Blade/Livewire view
+    → Livewire handles AJAX interactions
+    → PostgreSQL queries via Eloquent
+</code></pre>
+<h3>Module Routing Pattern</h3>
+<p><code>/modules/{module}/{submodule?}</code> is handled by <code>ModuleController::show()</code>, which:</p>
+<ol>
+<li>Looks up the <code>Module</code> model by ID</li>
+<li>Routes to module-specific views</li>
+<li>Passes module-specific data (counts, lists, config)</li>
+<li>Falls back to <code>modules.generic-dashboard</code> for modules without custom handling</li>
+</ol>
+<hr />
+<h2>6. Data Model</h2>
+<h3>Core Entities</h3>
+<pre><code>Patient (1) ———&lt; LabOrder (N) ———&lt; Sample (N) ———&lt; Finding (N)
+  │                │                  │               │
+  │                │                  └── Test (1) —&lt; TestParameter (N)
+  │                │                  │
+  │                │                  └── User (collected_by)
+  │                │
+  │                └── Invoice (1)
+  │
+  └── User (created_by)
+
+User (N) ———&lt; Role (N) ———&lt; Permission (N)   [via Spatie]
+
+Module (N) ———&lt; NavigationItem (N) —&lt; NavigationItem (parent-children)
+</code></pre>
+<h3>Models (13 total)</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Table</th>
+<th>Key Relationships</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>User</code></td>
+<td><code>users</code></td>
+<td>roles, permissions</td>
+</tr>
+<tr>
+<td><code>Patient</code></td>
+<td><code>patients</code></td>
+<td>labOrders</td>
+</tr>
+<tr>
+<td><code>LabOrder</code></td>
+<td><code>lab_orders</code></td>
+<td>patient, samples, invoice, dispatches</td>
+</tr>
+<tr>
+<td><code>Sample</code></td>
+<td><code>samples</code></td>
+<td>labOrder, test, findings, collectedBy</td>
+</tr>
+<tr>
+<td><code>Test</code></td>
+<td><code>tests</code></td>
+<td>department, group, parameters, samples</td>
+</tr>
+<tr>
+<td><code>TestParameter</code></td>
+<td><code>test_parameters</code></td>
+<td>test, findings</td>
+</tr>
+<tr>
+<td><code>TestDepartment</code></td>
+<td><code>test_departments</code></td>
+<td>tests</td>
+</tr>
+<tr>
+<td><code>TestGroup</code></td>
+<td><code>test_groups</code></td>
+<td>tests</td>
+</tr>
+<tr>
+<td><code>Finding</code></td>
+<td><code>findings</code></td>
+<td>sample, parameter, enteredBy</td>
+</tr>
+<tr>
+<td><code>Invoice</code></td>
+<td><code>invoices</code></td>
+<td>labOrder</td>
+</tr>
+<tr>
+<td><code>Module</code></td>
+<td><code>modules</code></td>
+<td>(standalone)</td>
+</tr>
+<tr>
+<td><code>NavigationItem</code></td>
+<td><code>navigation_items</code></td>
+<td>children (self-referencing)</td>
+</tr>
+<tr>
+<td><code>GeneralSetting</code></td>
+<td><code>general_settings</code></td>
+<td>(key-value)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>7. Installation &amp; Deployment</h2>
+<h3>Prerequisites</h3>
+<ul>
+<li>PHP 8.2+</li>
+<li>Composer 2</li>
+<li>Node.js 20+</li>
+<li>PostgreSQL / MySQL / SQLite</li>
+<li>Docker (optional)</li>
+</ul>
+<h3>Standard Installation</h3>
+<pre><code class="language-bash">git clone &lt;repo-url&gt;
+cd lis
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+npm run build
+php artisan serve
+npm run dev
+</code></pre>
+<h3>Docker Deployment</h3>
+<pre><code class="language-bash">docker compose build
+docker compose up -d
+docker compose exec app php artisan migrate --seed
+docker compose exec node npm run build
+docker compose exec app php artisan optimize:clear
+</code></pre>
+<hr />
+<h2>8. Algorithms &amp; Data Structures</h2>
+<p>This section documents every algorithmic pattern implemented in the LIS codebase.</p>
+<p>The codebase contains <strong>17 formally documented algorithms</strong> in <code>Algorithim.md</code> plus several implicit ones. All are <strong>business-logic implementations</strong> specific to the laboratory workflow domain. The main categories are:</p>
+<ol>
+<li><strong>State machines</strong> (order status progression, workflow transitions) — the most sophisticated algorithms</li>
+<li><strong>ID generation</strong> (UHID, lab number, bill number)</li>
+<li><strong>Data aggregation</strong> (age bucketing, gender distribution, dashboard trends)</li>
+<li><strong>Data grouping</strong> (sample collection grouping, findings entry grouping)</li>
+<li><strong>Filtering</strong> (pill toggle multi-filter)</li>
+<li><strong>Security</strong> (password hashing via bcrypt, permission mapping tree traversal)</li>
+<li><strong>Rendering</strong> (report HTML generation, barcode generation in JS)</li>
+<li><strong>Validation</strong> (regex pattern matching for age/phone, unique field validation)</li>
+<li><strong>Navigation resolution</strong> (switch-based module routing)</li>
+</ol>
+<h3>8.1 Search Algorithms</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Algorithm</th>
+<th>File</th>
+<th>Lines</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.1</td>
+<td>SQL LIKE Text Search (Patient)</td>
+<td><code>app/Livewire/PatientAdmin/PatientManager.php</code></td>
+<td>407–410</td>
+<td>Searches patients by name, UHID, or phone using <code>ilike '%search%'</code></td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>SQL LIKE Text Search (Users)</td>
+<td><code>app/Livewire/Setup/UserSetup.php</code></td>
+<td>130–133</td>
+<td>Searches users by name, username, or email using <code>ilike</code></td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>SQL LIKE Text Search (Users alt)</td>
+<td><code>app/Livewire/UserManagement/UserSetup.php</code></td>
+<td>101–104</td>
+<td>Same pattern for user management</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>SQL LIKE Text Search (Lab Orders)</td>
+<td><code>app/Livewire/Investigation/PathologyMain.php</code></td>
+<td>118–126</td>
+<td>Searches lab orders by lab_no, patient UHID, or patient name</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>SQL LIKE Text Search (Departments)</td>
+<td><code>app/Livewire/PatientAdmin/Setup/DepartmentSetup.php</code></td>
+<td>57–58</td>
+<td>Searches test departments by name</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td>SQL LIKE Text Search (Tests)</td>
+<td><code>app/Livewire/PatientAdmin/Setup/TestSetup.php</code></td>
+<td>78</td>
+<td>Searches tests by name</td>
+</tr>
+<tr>
+<td>1.7</td>
+<td>Age Format Pattern Matching (Regex)</td>
+<td><code>app/Rules/ValidAgeFormat.php</code></td>
+<td>20</td>
+<td>Regex <code>/^[0-9]+(\.[0-9]+)?(\s*(Y|M|D|y|m|d|YRS|MTH|DAY|yrs|mth|day)s?)?$/</code> validates age formats like <code>25</code>, <code>6.5</code>, <code>2Y</code>, <code>6M</code>, <code>12YRS</code>, <code>10DAY</code></td>
+</tr>
+<tr>
+<td>1.8</td>
+<td>Phone Format Pattern Matching (Regex)</td>
+<td><code>app/Rules/ValidPhoneFormat.php</code></td>
+<td>20</td>
+<td>Regex <code>/^[0-9\-\+\s\(\)]{7,20}$/</code> validates phone numbers</td>
+</tr>
+</tbody>
+</table>
+<h3>8.2 Sorting Algorithms</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Algorithm</th>
+<th>File</th>
+<th>Lines</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.1</td>
+<td>Bubble Sort (Conceptual)</td>
+<td><code>Algorithim.md §16</code></td>
+<td>579–617</td>
+<td>Documented but not explicitly coded. Illustrates the comparison-and-swap mechanism used for <code>order_index</code> fields. Actual sorting is done by SQL <code>ORDER BY</code> in Eloquent queries. Best O(n), Avg O(n²), Worst O(n²). Space O(1).</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td>Insertion Sort (Conceptual)</td>
+<td><code>Algorithim.md §17</code></td>
+<td>620–655</td>
+<td>Documented but not explicitly coded. Describes the conceptual append-and-sort behavior of <code>max('order_index') + 1</code>. Best O(n), Avg O(n²), Worst O(n²). Space O(1).</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td>SQL ORDER BY (Implicit)</td>
+<td>Multiple files</td>
+<td>Various</td>
+<td>Eloquent <code>-&gt;orderBy()</code> used extensively: <code>Module::orderBy('order_index')</code>, <code>Patient::orderBy('id', 'desc')</code>, <code>LabOrder::orderBy('created_at', 'desc')</code>, <code>NavigationItem::orderBy('order_index')</code>, <code>TestParameter::orderBy('order_index')</code>, <code>Role::orderBy('id')</code>, <code>TestDepartment::orderBy('name')</code></td>
+</tr>
+</tbody>
+</table>
+<h3>8.3 Graph Algorithms / Tree Traversal</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Algorithm</th>
+<th>File</th>
+<th>Lines</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1</td>
+<td>Permission Tree Traversal</td>
+<td><code>app/Livewire/Setup/RoleSetup.php</code></td>
+<td>52–66, 97–119</td>
+<td>Recursive-style traversal of a hierarchical privilege tree (Module → Submodule → Leaf) to generate permission strings in dot-notation and sync with Spatie permissions. Actions = <code>['create', 'read', 'update', 'delete']</code> are applied at each leaf.</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td>Navigation Tree Traversal</td>
+<td><code>app/Livewire/Navigation/Sidebar.php</code></td>
+<td>27–63</td>
+<td>Traverses the <code>NavigationItem</code> parent-child hierarchy (via <code>-&gt;children</code> relationship) to build sidebar menus.</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td>Navigation Switch/Case Resolution</td>
+<td><code>app/Services/ModuleNavigationProvider.php</code></td>
+<td>7–35</td>
+<td>Switch-based module routing resolving navigation for 6 modules via dispatch pattern.</td>
+</tr>
+</tbody>
+</table>
+<h3>8.4 String Algorithms / Text Processing</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Algorithm</th>
+<th>File</th>
+<th>Lines</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1</td>
+<td>UHID Generation (ID Formatting)</td>
+<td><code>app/Livewire/PatientAdmin/PatientManager.php</code></td>
+<td>120–121, 274–275</td>
+<td>Generates <code>UHID{YYMM}{XXXX}</code> using <code>str_pad()</code> and <code>date()</code> formatting</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td>Lab Number &amp; Bill Number Generation</td>
+<td><code>app/Livewire/PatientAdmin/PatientManager.php</code></td>
+<td>233–234, 317–319</td>
+<td>Generates <code>L{26000000+id}</code> and <code>BL-{10000+id}</code> using string concatenation</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td>Report HTML Generation (String Building)</td>
+<td><code>app/Livewire/Investigation/PatientModals.php</code></td>
+<td>515–594</td>
+<td>Builds HTML string for lab report via string concatenation in PHP loops</td>
+</tr>
+<tr>
+<td>4.4</td>
+<td>Barcode String Encoding (JS)</td>
+<td><code>resources/views/livewire/investigation/patient-modals.blade.php</code></td>
+<td>758–802</td>
+<td>Generates <code>*{labNo}*</code> barcode string for Libre Barcode 128 font</td>
+</tr>
+<tr>
+<td>4.5</td>
+<td>Status Code Mapping (String switch)</td>
+<td><code>app/Http/Controllers/Investigation/PatientDataController.php</code></td>
+<td>416</td>
+<td>Maps status strings to single-letter codes: <code>D</code>, <code>V</code>, <code>FE</code>, <code>C</code>, <code>Pending</code></td>
+</tr>
+<tr>
+<td>4.6</td>
+<td>Semicolon-joined Test Names</td>
+<td><code>app/Http/Controllers/Investigation/PatientDataController.php</code></td>
+<td>209, 218</td>
+<td><code>collect($tests)-&gt;pluck('testName')-&gt;join('; ')</code></td>
+</tr>
+<tr>
+<td>4.7</td>
+<td>String slug generation</td>
+<td><code>app/Livewire/Setup/RoleSetup.php</code></td>
+<td>53, 58, 60, 107, 109</td>
+<td><code>Str::slug()</code> to convert module/submodule/leaf names to permission path keys</td>
+</tr>
+</tbody>
+</table>
+<h3>8.5 Optimization Algorithms</h3>
+<p>No classic optimization algorithms (linear programming, gradient descent, simulated annealing, etc.) are implemented.</p>
+<h3>8.6 Machine Learning / Statistical Algorithms</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Algorithm</th>
+<th>File</th>
+<th>Lines</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6.1</td>
+<td>Dashboard Trend Calculation</td>
+<td><code>app/Http/Controllers/PatientAdminController.php</code></td>
+<td>51–57</td>
+<td>Computes 7-day patient/LabOrder trends by counting records per day — basic statistical aggregation</td>
+</tr>
+<tr>
+<td>6.2</td>
+<td>Dashboard Data Proportional Distribution</td>
+<td><code>app/Http/Controllers/Investigation/PatientDataController.php</code></td>
+<td>468–486</td>
+<td>Computes proportional distribution of sample statuses across patient types (OP, IP, ER) using <code>round()</code> and <code>max()</code> for denominator safety</td>
+</tr>
+<tr>
+<td>6.3</td>
+<td>Age Distribution Bucketing</td>
+<td><code>app/Http/Controllers/PatientAdminController.php</code></td>
+<td>32–48</td>
+<td>Categorizes patients into 5 age buckets (0–12y, 13–19y, 20–39y, 40–59y, 60+) — O(n), O(1) space</td>
+</tr>
+<tr>
+<td>6.4</td>
+<td>Gender Distribution Aggregation</td>
+<td><code>app/Http/Controllers/PatientAdminController.php</code></td>
+<td>27–29</td>
+<td>SQL <code>GROUP BY gender</code> aggregation</td>
+</tr>
+<tr>
+<td>6.5</td>
+<td>Doctor-Wise Patient Load</td>
+<td><code>app/Http/Controllers/PatientAdminController.php</code></td>
+<td>60–65</td>
+<td>SQL <code>GROUP BY referred_by</code> with <code>ORDER BY count DESC LIMIT 5</code></td>
+</tr>
+<tr>
+<td>6.6</td>
+<td>Counts Aggregation</td>
+<td><code>app/Livewire/Investigation/PathologyMain.php</code></td>
+<td>214–293</td>
+<td>Accumulates lab order counts by status in a hash map iteration over all orders</td>
+</tr>
+</tbody>
+</table>
+<h3>8.7 Classic CS Algorithms / State Machines / Business Logic</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Algorithm</th>
+<th>Category</th>
+<th>File</th>
+<th>Lines</th>
+<th>Complexity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7.1</td>
+<td>Lab Order Status Progression</td>
+<td>State Machine</td>
+<td><code>app/Livewire/Investigation/PathologyMain.php</code></td>
+<td>100–211</td>
+<td>O(s) per order, O(n) total. Priority: Dispatched &gt; Verified &gt; Finding Entered &gt; Sample Collected &gt; Pending</td>
+</tr>
+<tr>
+<td>7.2</td>
+<td>Workflow State Machine (5 states)</td>
+<td>State Machine</td>
+<td><code>app/Livewire/Investigation/PatientModals.php</code></td>
+<td>189–509</td>
+<td>Transitions: Pending ↔ Collected → Finding Entered → Verified → Dispatched. 7 transition methods.</td>
+</tr>
+<tr>
+<td>7.3</td>
+<td>Pill Toggle Multi-Filter</td>
+<td>UI Logic</td>
+<td><code>app/Livewire/Investigation/PathologyMain.php</code></td>
+<td>80–97</td>
+<td>Array toggle with &quot;All&quot; reset behavior. O(p × n) filtering.</td>
+</tr>
+<tr>
+<td>7.4</td>
+<td>Findings Entry Grouping &amp; Status Elevation</td>
+<td>Merge/Group</td>
+<td><code>app/Http/Controllers/Investigation/PatientDataController.php</code></td>
+<td>272–337</td>
+<td>Groups test parameters by test group name, merges duplicate groups, elevates status based on priority chain (Verified &gt; Entered &gt; DR &gt; Pending)</td>
+</tr>
+<tr>
+<td>7.5</td>
+<td>Sample Collection Grouping</td>
+<td>Hash Map Group</td>
+<td><code>app/Http/Controllers/Investigation/PatientDataController.php</code></td>
+<td>170–230</td>
+<td>Groups pending samples by department, collected by specimen type</td>
+</tr>
+<tr>
+<td>7.6</td>
+<td>Scheme-Driven Pricing</td>
+<td>Branch Table</td>
+<td><code>app/Livewire/PatientAdmin/PatientManager.php</code></td>
+<td>131–144</td>
+<td>Switch-based pricing rules: INS (Rs.0), GOVT (Rs.100+50), Default (Rs.300+200)</td>
+</tr>
+<tr>
+<td>7.7</td>
+<td>Password Hashing</td>
+<td>Security</td>
+<td><code>app/Livewire/Setup/UserSetup.php</code></td>
+<td>85</td>
+<td><code>Hash::make()</code> using bcrypt. Also in <code>app/Livewire/UserManagement/UserSetup.php:72</code></td>
+</tr>
+<tr>
+<td>7.8</td>
+<td>Role-Permission Mapping</td>
+<td>Access Control</td>
+<td><code>app/Livewire/Setup/RoleSetup.php</code></td>
+<td>52–131</td>
+<td>Tree traversal to generate <code>{action}_{module}_{submodule}_{leaf}</code> permission strings, syncs via Spatie</td>
+</tr>
+<tr>
+<td>7.9</td>
+<td>Barcode Generation (Frontend)</td>
+<td>Rendering</td>
+<td><code>resources/views/livewire/investigation/patient-modals.blade.php</code></td>
+<td>758–802</td>
+<td>Opens print window, writes HTML with Code 128 barcode font, triggers <code>window.print()</code></td>
+</tr>
+<tr>
+<td>7.10</td>
+<td>Worklist Print Generation (Frontend)</td>
+<td>Rendering</td>
+<td><code>resources/views/livewire/investigation/patient-modals.blade.php</code></td>
+<td>894–984</td>
+<td>Opens print window with formatted worklist HTML report</td>
+</tr>
+<tr>
+<td>7.11</td>
+<td>Report Preview Generation (Frontend)</td>
+<td>Rendering</td>
+<td><code>resources/views/livewire/investigation/patient-modals.blade.php</code></td>
+<td>804–887</td>
+<td>Generates full diagnostic report with watermark, patient info, results tables, signatures</td>
+</tr>
+<tr>
+<td>7.12</td>
+<td>Unique Field Validation with Ignore</td>
+<td>Validation</td>
+<td><code>app/Validation/TestSetupRules.php</code></td>
+<td>24, 39, 56, 98</td>
+<td><code>Rule::unique(...)-&gt;ignore($ignoreId)-&gt;where('test_id', $testId)</code> for scoped uniqueness</td>
+</tr>
+<tr>
+<td>7.13</td>
+<td>Batch Status Update</td>
+<td>DB Batch</td>
+<td><code>app/Livewire/Investigation/PatientModals.php</code></td>
+<td>204–208, 226–230</td>
+<td><code>Sample::whereIn('id', $sampleIds)-&gt;update([...])</code> — batch update pattern</td>
+</tr>
+<tr>
+<td>7.14</td>
+<td>updateOrCreate Pattern</td>
+<td>Upsert</td>
+<td><code>app/Livewire/Investigation/PatientModals.php</code></td>
+<td>341–351</td>
+<td><code>Finding::updateOrCreate(...)</code> — idempotent find/insert</td>
+</tr>
+</tbody>
+</table>
+<h3>8.8 Collection / Data Manipulation Operations</h3>
+<p>Throughout the codebase, Laravel Collection methods are used extensively for in-memory data manipulation:</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Count</th>
+<th>Example Files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-&gt;filter()</code></td>
+<td>15+ uses</td>
+<td>PathologyMain, PatientDataController, ModuleController</td>
+</tr>
+<tr>
+<td><code>-&gt;map()</code></td>
+<td>10+ uses</td>
+<td>PatientDataController, PathologyMain, Sidebar, PatientAdminController</td>
+</tr>
+<tr>
+<td><code>-&gt;where()</code></td>
+<td>8+ uses</td>
+<td>PathologyMain, PatientModals (Blade)</td>
+</tr>
+<tr>
+<td><code>-&gt;pluck()</code></td>
+<td>5+ uses</td>
+<td>PatientDataController, PatientModals</td>
+</tr>
+<tr>
+<td><code>-&gt;every()</code></td>
+<td>3+ uses</td>
+<td>PathologyMain, ModuleController</td>
+</tr>
+<tr>
+<td><code>-&gt;join()</code></td>
+<td>2+ uses</td>
+<td>PatientDataController</td>
+</tr>
+<tr>
+<td><code>-&gt;keyBy()</code></td>
+<td>2+ uses</td>
+<td>PatientDataController</td>
+</tr>
+<tr>
+<td><code>-&gt;sum()</code></td>
+<td>1 use</td>
+<td>ModuleController (line 88)</td>
+</tr>
+<tr>
+<td><code>-&gt;groupBy()</code></td>
+<td>2 uses</td>
+<td>PatientAdminController</td>
+</tr>
+<tr>
+<td><code>array_merge()</code></td>
+<td>2+ uses</td>
+<td>PatientDataController (findings merging), PatientModals</td>
+</tr>
+<tr>
+<td><code>array_filter()</code></td>
+<td>3+ uses</td>
+<td>PathologyMain (pill toggle), PatientModals</td>
+</tr>
+<tr>
+<td><code>array_diff()</code></td>
+<td>1 use</td>
+<td>PatientManager (test toggle)</td>
+</tr>
+<tr>
+<td><code>array_intersect_key()</code></td>
+<td>1 use</td>
+<td>PatientModals (pending groups filtering)</td>
+</tr>
+</tbody>
+</table>
+<h3>8.9 Pagination</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Implementation</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9.1</td>
+<td>Livewire WithPagination</td>
+<td><code>app/Livewire/PatientAdmin/PatientManager.php</code></td>
+</tr>
+<tr>
+<td>9.2</td>
+<td>Livewire WithPagination (Users — Setup)</td>
+<td><code>app/Livewire/Setup/UserSetup.php</code></td>
+</tr>
+<tr>
+<td>9.3</td>
+<td>Livewire WithPagination (Users — Mgmt)</td>
+<td><code>app/Livewire/UserManagement/UserSetup.php</code></td>
+</tr>
+<tr>
+<td>9.4</td>
+<td>Livewire WithPagination (Dept Setup)</td>
+<td><code>app/Livewire/PatientAdmin/Setup/DepartmentSetup.php</code></td>
+</tr>
+<tr>
+<td>9.5</td>
+<td>Livewire WithPagination (Test Setup)</td>
+<td><code>app/Livewire/PatientAdmin/Setup/TestSetup.php</code></td>
+</tr>
+</tbody>
+</table>
+<h3>8.10 Seeders Data Generation</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Implementation</th>
+<th>File</th>
+<th>Lines</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10.1</td>
+<td>Random Demo Data Generation</td>
+<td><code>database/seeders/DemoDataSeeder.php</code></td>
+<td>39–50, 74–113</td>
+<td>Uses <code>rand()</code>, <code>random()</code>, and cyclic status assignment to create realistic test data</td>
+</tr>
+</tbody>
+</table>
+<h3>8.11 Algorithm Packages in composer.json</h3>
+<ul>
+<li><code>spatie/laravel-permission</code> — Role-based access control (authorization algorithm)</li>
+<li><code>knuckleswtf/scribe</code> — API documentation generation</li>
+<li><code>livewire/livewire</code> — Reactive UI framework</li>
+<li><code>blade-ui-kit/blade-heroicons</code> / <code>blade-ui-kit/blade-icons</code> — Icon sets</li>
+</ul>
+<p>No algorithm/math/science packages (e.g., math libraries, NLP, ML packages) are in the dependencies.</p>
+<h3>8.12 Algorithms NOT Found</h3>
+<p>After exhaustive search, these classic algorithms are <strong>NOT implemented</strong> anywhere in the project's own code:</p>
+<ul>
+<li>Binary search / Linear search (explicit implementations)</li>
+<li>Merge sort / Quick sort / Heap sort / Selection sort (explicit implementations)</li>
+<li>DFS / BFS / Dijkstra / A* / Bellman-Ford</li>
+<li>String matching (KMP, Boyer-Moore, Rabin-Karp)</li>
+<li>Edit distance / Levenshtein</li>
+<li>Dynamic programming</li>
+<li>Backtracking</li>
+<li>Encryption algorithms (beyond <code>Hash::make</code> which is Laravel's bcrypt wrapper)</li>
+<li>Machine learning algorithms</li>
+<li>Numerical optimization</li>
+<li>Hash table implementations</li>
+<li>Balanced trees (AVL, Red-Black)</li>
+<li>Union-Find / Disjoint Set</li>
+<li>Any recursive algorithm (no recursive function calls found)</li>
+</ul>
+<h3>8.13 Algorithm Summary Matrix</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Algorithm</th>
+<th>Type</th>
+<th>Category</th>
+<th>Location</th>
+<th>Complexity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Status Progression</td>
+<td>Classic CS / State Machine</td>
+<td>State Machine</td>
+<td>PathologyMain</td>
+<td>O(s) per order</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Workflow State Machine</td>
+<td>Classic CS / State Machine</td>
+<td>State Machine</td>
+<td>PatientModals</td>
+<td>O(1) per transition</td>
+</tr>
+<tr>
+<td>3</td>
+<td>UHID Generation</td>
+<td>String / Text Processing</td>
+<td>ID Generation</td>
+<td>PatientManager</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Lab / Bill Number Gen</td>
+<td>String / Text Processing</td>
+<td>ID Generation</td>
+<td>PatientManager</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Scheme-Driven Pricing</td>
+<td>Classic CS / Business Logic</td>
+<td>Branch Table</td>
+<td>PatientManager</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Age Distribution</td>
+<td>ML / Statistical</td>
+<td>Bucketing</td>
+<td>PatientAdminController</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Gender Distribution</td>
+<td>ML / Statistical</td>
+<td>Aggregation</td>
+<td>PatientAdminController</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Sample Collection Grouping</td>
+<td>Classic CS / State Machine</td>
+<td>Hash Map Group</td>
+<td>PatientDataController</td>
+<td>O(s)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Findings Grouping &amp; Elevation</td>
+<td>Classic CS / State Machine</td>
+<td>Merge/Status</td>
+<td>PatientDataController</td>
+<td>O(s×p)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Pill Toggle &amp; Multi-Filter</td>
+<td>Classic CS / State Machine</td>
+<td>UI Logic</td>
+<td>PathologyMain</td>
+<td>O(p×n)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Password Hashing</td>
+<td>Classic CS / Security</td>
+<td>Security</td>
+<td>UserSetup</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Permission Mapping</td>
+<td>Graph / Tree Traversal</td>
+<td>Tree Traversal</td>
+<td>RoleSetup</td>
+<td>O(p×a)</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Nav Resolution</td>
+<td>Graph / Tree Traversal</td>
+<td>Switch/Dispatch</td>
+<td>ModuleNavigationProvider</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Report HTML Generation</td>
+<td>String / Text Processing</td>
+<td>Rendering</td>
+<td>PatientModals</td>
+<td>O(s×p)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Barcode Generation</td>
+<td>String / Text Processing</td>
+<td>Rendering</td>
+<td>Frontend JS</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>16</td>
+<td>SQL LIKE Text Search</td>
+<td>Search</td>
+<td>SQL LIKE</td>
+<td>Multiple</td>
+<td>O(log n) DB</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Regex Pattern Matching</td>
+<td>Search</td>
+<td>Regex</td>
+<td>ValidAgeFormat</td>
+<td>O(n)</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Permission Tree Traversal</td>
+<td>Graph / Tree Traversal</td>
+<td>Tree Traversal</td>
+<td>RoleSetup</td>
+<td>O(n×a)</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Batch Update</td>
+<td>Classic CS / DB Batch</td>
+<td>DB Batch</td>
+<td>PatientModals</td>
+<td>O(1)</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Dashboard Trend</td>
+<td>ML / Statistical</td>
+<td>Aggregation</td>
+<td>PatientAdminController</td>
+<td>O(n)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key:</strong> s = samples, n = entities, p = pills/parameters/privileges, d = departments, g = groups, a = actions (4). <strong>Type</strong> refers to the classification section (8.1–8.12) each algorithm belongs to.</p>
+<hr />
+<h2>9. Validation System</h2>
+<h3>Patient Registration</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>firstName</td>
+<td>required, string, max:100</td>
+</tr>
+<tr>
+<td>lastName</td>
+<td>required, string, max:100</td>
+</tr>
+<tr>
+<td>age</td>
+<td>regex: age format (25, 6.5Y, 3MTH)</td>
+</tr>
+<tr>
+<td>gender</td>
+<td>required, in: M, F, O</td>
+</tr>
+<tr>
+<td>phone</td>
+<td>regex: international format</td>
+</tr>
+<tr>
+<td>email</td>
+<td>nullable, email, max:255</td>
+</tr>
+<tr>
+<td>address</td>
+<td>nullable, string, max:500</td>
+</tr>
+<tr>
+<td>country</td>
+<td>nullable, string, max:100</td>
+</tr>
+<tr>
+<td>state</td>
+<td>nullable, string, max:100</td>
+</tr>
+<tr>
+<td>district</td>
+<td>nullable, string, max:100</td>
+</tr>
+<tr>
+<td>municipality</td>
+<td>nullable, string, max:100</td>
+</tr>
+<tr>
+<td>wardNo</td>
+<td>nullable, string, max:20</td>
+</tr>
+<tr>
+<td>relativeName</td>
+<td>nullable, string, max:255</td>
+</tr>
+<tr>
+<td>relativeContact</td>
+<td>regex: phone format</td>
+</tr>
+<tr>
+<td>opdCharge</td>
+<td>nullable, numeric, min:0, max:999999.99</td>
+</tr>
+</tbody>
+</table>
+<h3>Lab Tests Setup</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>required, string, max:255, unique</td>
+</tr>
+<tr>
+<td>department_id</td>
+<td>required, exists:test_departments</td>
+</tr>
+<tr>
+<td>group_id</td>
+<td>required, exists:test_groups</td>
+</tr>
+<tr>
+<td>default_price</td>
+<td>nullable, numeric, min:0, max:999999.99</td>
+</tr>
+<tr>
+<td>reference_range</td>
+<td>nullable, string, max:255</td>
+</tr>
+<tr>
+<td>unit</td>
+<td>nullable, string, max:50</td>
+</tr>
+</tbody>
+</table>
+<h3>Investigation Findings</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>result_value</td>
+<td>max 500 characters</td>
+</tr>
+<tr>
+<td>remarks</td>
+<td>max 500 characters</td>
+</tr>
+<tr>
+<td>sample IDs</td>
+<td>must be numeric and positive</td>
+</tr>
+<tr>
+<td>lab order</td>
+<td>must exist before verify/dispatch</td>
+</tr>
+</tbody>
+</table>
+<h3>Billing</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referredBy</td>
+<td>nullable, string, max:255</td>
+</tr>
+<tr>
+<td>patientFromType</td>
+<td>required, in: OP, IP, ER</td>
+</tr>
+<tr>
+<td>specimenType</td>
+<td>nullable, string, max:100</td>
+</tr>
+<tr>
+<td>test IDs</td>
+<td>verified to exist in database</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>10. UI/UX Design System</h2>
+<h3>CSS Architecture</h3>
+<ul>
+<li><strong>Base:</strong> Tailwind CSS v4 utility classes</li>
+<li><strong>Components:</strong> DaisyUI components (cards, buttons, badges, modals)</li>
+<li><strong>Custom:</strong> <code>resources/css/app.css</code></li>
+<li><strong>Themes:</strong> <code>resources/css/themes/lis-light.css</code>, <code>lis-dark.css</code></li>
+</ul>
+<h3>CSS Custom Properties</h3>
+<pre><code>--color-primary:       #0047AB (Cobalt Blue)
+--color-secondary:     #FF6B35 (Orange)
+--color-accent:        #7C3AED (Purple)
+--color-base-100:      #FFFFFF / #1E1E2E
+--color-base-content:  #1F2937 / #E2E8F0
+--color-info:          #3B82F6
+--color-success:       #10B981
+--color-warning:       #F59E0B
+--color-error:         #EF4444
+</code></pre>
+<h3>Typography</h3>
+<ul>
+<li><strong>Font:</strong> Poppins (weights 100–900)</li>
+<li><strong>Headings:</strong> <code>font-black</code> (900 weight)</li>
+<li><strong>Labels:</strong> <code>font-bold uppercase tracking-widest text-[11px] text-base-content/40</code></li>
+<li><strong>Body:</strong> <code>text-sm font-bold</code></li>
+</ul>
+<h3>Component Patterns</h3>
+<p><strong>Stat Card:</strong></p>
+<pre><code class="language-html">&lt;div class=&quot;bg-base-100 border border-base-200 rounded-xl p-5&quot;&gt;
+  &lt;div class=&quot;flex items-start justify-between mb-3&quot;&gt;
+    &lt;p class=&quot;text-[11px] font-bold uppercase tracking-widest text-base-content/40 mb-1.5&quot;&gt;Label&lt;/p&gt;
+    &lt;div class=&quot;w-10 h-10 rounded-xl flex items-center justify-center bg-{color}/10 text-{color}&quot;&gt;
+      &lt;x-heroicon-m-{icon} class=&quot;w-5 h-5&quot; /&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;p class=&quot;text-2xl font-black text-base-content&quot;&gt;{value}&lt;/p&gt;
+  &lt;div class=&quot;flex items-center gap-1.5 mt-2 pt-3 border-t border-base-100&quot;&gt;
+    &lt;span class=&quot;text-xs font-bold text-{color}&quot;&gt;Trend&lt;/span&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+</code></pre>
+<p><strong>Action Card:</strong></p>
+<pre><code class="language-html">&lt;a class=&quot;group bg-base-100 border border-base-200 rounded-xl px-5 py-6 shadow-sm
+          hover:shadow-md hover:border-{color}/40 transition-all duration-200&quot;&gt;
+  &lt;div class=&quot;flex items-center gap-4&quot;&gt;
+    &lt;div class=&quot;w-12 h-12 rounded-xl bg-{color}/10 flex items-center justify-center
+                group-hover:bg-{color} group-hover:text-white transition-all&quot;&gt;
+      &lt;x-heroicon-m-{icon} class=&quot;w-6 h-6&quot; /&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+      &lt;h2 class=&quot;text-sm font-black group-hover:text-{color} transition-colors&quot;&gt;Title&lt;/h2&gt;
+      &lt;p class=&quot;text-[10px] font-bold uppercase tracking-[0.15em] mt-0.5&quot;&gt;Subtitle&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/a&gt;
+</code></pre>
+<h3>Animations</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Duration</th>
+<th>Easing</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fade-in</code></td>
+<td>0.3s</td>
+<td>ease-out</td>
+<td>Page enters</td>
+</tr>
+<tr>
+<td><code>scale-in</code></td>
+<td>0.2s</td>
+<td>ease-out</td>
+<td>Modal opens</td>
+</tr>
+<tr>
+<td><code>slide-right</code></td>
+<td>0.3s</td>
+<td>ease-out</td>
+<td>Sidebar</td>
+</tr>
+<tr>
+<td><code>loading-pulse</code></td>
+<td>1.5s</td>
+<td>ease-in-out</td>
+<td>Loading states</td>
+</tr>
+</tbody>
+</table>
+<h3>Icon System</h3>
+<ul>
+<li><strong>Package:</strong> <code>blade-ui-kit/blade-heroicons</code> v2</li>
+<li><strong>Style:</strong> Mini (20×20 viewBox, 1.5px stroke)</li>
+<li><strong>Usage:</strong> <code>&lt;x-heroicon-m-{name} class=&quot;w-{size} h-{size}&quot; /&gt;</code></li>
+<li><strong>Naming:</strong> kebab-case (e.g., <code>cog-6-tooth</code>, <code>arrow-right-on-rectangle</code>)</li>
+<li><strong>~40 unique icons</strong> used across the system</li>
+</ul>
+<hr />
+<h2>11. Changelog</h2>
+<h3>1.0.0 — July 2026</h3>
+<h4>Features</h4>
+<ul>
+<li>Complete laboratory workflow: Registration → Billing → Collection → Entry → Verification → Dispatch</li>
+<li>Dynamic module system with configurable sidebar navigation</li>
+<li>Role-based access control with hierarchical permission tree</li>
+<li>Patient demographic analytics with Chart.js dashboards</li>
+<li>Barcode generation for sample stickers</li>
+<li>Printable lab reports with department-grouped results</li>
+<li>Dark/Light theme support</li>
+<li>SPA navigation via <code>wire:navigate</code></li>
+</ul>
+<h4>Bug Fixes</h4>
+<ul>
+<li>Invalid SVG path in patient-administration navigation icon (<code>M9 7r4</code> → <code>M9 7a4</code>)</li>
+<li><code>Str::upper()</code> / <code>Str::substr()</code> namespace imports in Blade layouts</li>
+<li>Password validation missing <code>string</code> type in Login component</li>
+<li><code>heroicon-o-apps</code> → <code>heroicon-o-squares-plus</code> (icon doesn't exist)</li>
+<li><code>heroicon-o-building-hospital</code> → <code>heroicon-o-building-library</code> (icon doesn't exist)</li>
+</ul>
+<h4>UI/UX Improvements</h4>
+<ul>
+<li>Migration from outline (o-) to mini (m-) Heroicons for all icons across 16 files (~90 occurrences)</li>
+<li>Consistent card/stat/action component patterns across all modules</li>
+<li>Loading spinners on all async buttons (login, save, verify, dispatch, print)</li>
+<li>CSS animations (fade-in 0.3s, scale-in 0.2s, slide-right 0.3s, loading-pulse 1.5s)</li>
+<li>Custom scrollbar styling for WebKit and Firefox</li>
+<li>Keyboard accessibility improvements with <code>:focus-visible</code> outlines</li>
+</ul>
+<h4>Technical Improvements</h4>
+<ul>
+<li>Moved all DB queries from Blade views to controllers/Livewire components</li>
+<li>All settings dashboard data now passes through controller (zero inline <code>config()</code>/<code>app()</code>/<code>Model::count()</code> calls)</li>
+<li>View caches cleared, blade-icons manifest regenerated</li>
+<li>Vite production assets built for offline fallback without dev server</li>
+<li><code>/modules/billing</code> now defaults to invoices view instead of dashboard</li>
+<li>Removed redundant breadcrumb/heading divs from setup pages</li>
+</ul>
+<hr />
+<h2>12. Project Status</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Version</strong></td>
+<td>1.0.0</td>
+</tr>
+<tr>
+<td><strong>Last Updated</strong></td>
+<td>July 6, 2026</td>
+</tr>
+<tr>
+<td><strong>PHP</strong></td>
+<td>8.4</td>
+</tr>
+<tr>
+<td><strong>Laravel</strong></td>
+<td>12.x</td>
+</tr>
+<tr>
+<td><strong>Database</strong></td>
+<td>PostgreSQL</td>
+</tr>
+<tr>
+<td><strong>Environment</strong></td>
+<td>Development</td>
+</tr>
+<tr>
+<td><strong>Debug Mode</strong></td>
+<td>Disabled</td>
+</tr>
+<tr>
+<td><strong>Active Modules</strong></td>
+<td>6 (Investigation, Patient Admin, User Management, Reports, Billing, Settings)</td>
+</tr>
+<tr>
+<td><strong>Total DB Records</strong></td>
+<td>Dynamic</td>
+</tr>
+</tbody>
+</table>
+<h3>Known Limitations</h3>
+<ul>
+<li>No dispatch records exist in the current dataset — reports show all lab orders</li>
+<li>Password reset functionality uses basic validation (no email-based reset flow yet)</li>
+<li>Billing module is partially implemented (invoices view working, full payment tracking pending)</li>
+<li>No real-time notifications or WebSocket integration</li>
+</ul>
+<h3>Roadmap (Planned)</h3>
+<ul>
+<li>Email-based password reset flow</li>
+<li>Full payment tracking with receipt generation</li>
+<li>WebSocket-based real-time status updates</li>
+<li>Integration with external lab equipment (LIS-HL7 interface)</li>
+<li>Advanced reporting with export to PDF/Excel</li>
+<li>Patient portal for accessing reports online</li>
+</ul>
+<hr />
+<p><em>Built with Laravel, Livewire, Tailwind CSS, and DaisyUI.</em>
+<em>Documentation generated: July 2026</em></p>
+
+    </div>
+</body>
+</html>

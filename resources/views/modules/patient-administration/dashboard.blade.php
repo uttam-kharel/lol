@@ -13,7 +13,7 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shadow-lg shadow-accent/20">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-accent-content" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <x-heroicon-m-squares-plus class="w-5 h-5 text-accent-content" />
             </div>
             <div>
                 <h1 class="text-xl font-black text-base-content tracking-tight">Dashboard</h1>
@@ -25,7 +25,7 @@
             <div class="dropdown dropdown-end">
                 <div tabindex="0" role="button" class="btn btn-sm btn-ghost border border-base-300 gap-2 text-xs font-bold rounded-xl h-9 px-4">
                     {{ ucfirst($filter) }}
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                    <x-heroicon-m-chevron-down class="w-3.5 h-3.5 opacity-50" />
                 </div>
                 <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-xl shadow-xl border border-base-200 w-40 p-1.5 mt-1 z-50">
                     <li><a href="?filter=today" class="text-xs font-bold py-2 {{ $filter === 'today' ? 'bg-primary/10 text-primary' : '' }}">Today</a></li>
@@ -35,7 +35,7 @@
                 </ul>
             </div>
             <button class="btn btn-sm btn-primary rounded-xl h-9 px-4 font-bold shadow-lg shadow-primary/20">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <x-heroicon-m-arrow-down-tray class="w-3.5 h-3.5 mr-1" />
                 Download CSV
             </button>
         </div>
@@ -54,7 +54,7 @@
                     </div>
                 </div>
                 <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <x-heroicon-m-users class="w-4 h-4" />
                 </div>
             </div>
             {{-- Mini Sparkline --}}
@@ -68,7 +68,7 @@
             <div class="flex justify-between items-start">
                 <h4 class="text-[10px] font-black uppercase tracking-widest text-base-content/40">Patients</h4>
                 <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center text-accent">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <x-heroicon-m-user class="w-4 h-4" />
                 </div>
             </div>
             <div class="flex items-end justify-between">
@@ -92,7 +92,7 @@
             <div class="flex justify-between items-start">
                 <h4 class="text-[10px] font-black uppercase tracking-widest text-base-content/40">Bed Count</h4>
                 <div class="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center text-secondary">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"/><path d="M2 11h18"/><path d="M2 17h20"/><path d="M22 4v16"/></svg>
+                    <x-heroicon-m-building-library class="w-4 h-4" />
                 </div>
             </div>
             <div class="flex items-center gap-10">
@@ -118,7 +118,7 @@
                     </div>
                 </div>
                 <div class="w-8 h-8 rounded-lg bg-error/10 flex items-center justify-center text-error">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    <x-heroicon-m-squares-2x2 class="w-4 h-4" />
                 </div>
             </div>
             {{-- Mini Sparkline --}}
@@ -136,7 +136,7 @@
                 <div class="flex items-center justify-between mb-6">
                     <h3 class="text-xs font-black uppercase tracking-[0.15em] text-base-content/60">Appointments</h3>
                     <div class="w-6 h-6 rounded-lg bg-base-200 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                        <x-heroicon-m-chevron-right class="w-3.5 h-3.5 opacity-40" />
                     </div>
                 </div>
                 
@@ -167,7 +167,7 @@
                     </div>
                     <div class="text-right">
                         <p class="text-[10px] font-bold text-base-content/40 uppercase mb-1">Pending Approval</p>
-                        <span class="text-[10px] font-black text-warning">undefined request</span>
+                        <span class="text-[10px] font-black text-warning">0</span>
                     </div>
                 </div>
             </div>
@@ -198,7 +198,7 @@
                         Doctor-Wise Patient Load
                     </h3>
                     <button class="btn btn-xs btn-ghost btn-square opacity-40 hover:opacity-100">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6"/></svg>
+                        <x-heroicon-m-arrows-pointing-out class="w-4 h-4" />
                     </button>
                 </div>
                 <div class="h-64 w-full">

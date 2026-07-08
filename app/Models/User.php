@@ -23,6 +23,10 @@ class User extends Authenticatable
         'username',
         'email',
         'password',
+        'sub_org',
+        'branch',
+        'is_active',
+        'role',
     ];
 
     /**

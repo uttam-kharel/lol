@@ -223,6 +223,10 @@ class PathologyMain extends Component
             $baseQuery->whereDate('bill_date', '<=', $this->toDate);
         }
 
+        if ($this->patientFrom !== 'All') {
+            $baseQuery->where('patient_from', $this->patientFrom);
+        }
+
         $orders = $baseQuery->get();
         
         $pending = 0;

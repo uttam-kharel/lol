@@ -145,14 +145,14 @@ The view includes patient information, ordered tests, and billing details.</p>
 
 <div class="bash-example">
     <pre><code class="language-bash">curl --request GET \
-    --get "http://localhost/billing/16/print" \
+    --get "http://localhost/billing/1/print" \
     --header "Content-Type: application/json" \
     --header "Accept: application/json"</code></pre></div>
 
 
 <div class="javascript-example">
     <pre><code class="language-javascript">const url = new URL(
-    "http://localhost/billing/16/print"
+    "http://localhost/billing/1/print"
 );
 
 const headers = {
@@ -265,10 +265,10 @@ You can check the Dev Tools console for debugging information.</code></pre>
  &nbsp;
                 <input type="number" style="display: none"
                step="any"               name="labOrder_id"                data-endpoint="GETbilling--labOrder_id--print"
-               value="16"
+               value="1"
                data-component="url">
     <br>
-<p>The ID of the labOrder. Example: <code>16</code></p>
+<p>The ID of the labOrder. Example: <code>1</code></p>
             </div>
                     <div style="padding-left: 28px; clear: unset;">
                 <b style="line-height: 2;"><code>labOrder</code></b>&nbsp;&nbsp;

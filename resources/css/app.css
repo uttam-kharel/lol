@@ -213,7 +213,7 @@
 
 /* ─── DaisyUI overrides for consistency ─── */
 .btn {
-    font-weight: 600;
+    font-weight: 500;
     transition: all 0.15s ease;
 }
 .btn:active {

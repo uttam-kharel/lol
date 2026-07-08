@@ -1,19 +1,16 @@
 @extends('layouts.module', ['moduleName' => $moduleConfig->name ?? 'Setup'])
 
-@section('content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 h-full overflow-y-auto w-full">
-    <div class="flex justify-between items-center mb-6">
-        <div>
-            <h1 class="text-3xl font-black tracking-tight text-base-content">{{ $moduleConfig->name ?? 'Setup' }} Modules</h1>
-            <div class="text-sm breadcrumbs text-base-content/60 mt-1">
-                <ul>
-                    <li><a href="{{ route('home') }}">Home</a></li>
-                    <li>Setup</li>
-                    <li class="capitalize">{{ $submodule ?? 'Modules' }}</li>
-                </ul>
-            </div>
-        </div>
-    </div>
+@section('module-icon')
+    <x-heroicon-m-cog-6-tooth class="w-4 h-4 text-neutral-content" />
+@endsection
+
+@section('breadcrumbs')
+    <x-navigation.breadcrumb-item :href="route('module.show', ['module' => 'settings'])">Settings</x-navigation.breadcrumb-item>
+    <x-navigation.breadcrumb-item>{{ $submodule ? ucwords(str_replace('-', ' ', $submodule)) : 'Setup' }}</x-navigation.breadcrumb-item>
+@endsection
+
+@section('module-content')
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 h-full overflow-y-auto w-full">
 
     @if($submodule === 'module-setup')
         <livewire:setup.module-setup />
