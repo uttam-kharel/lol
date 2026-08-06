@@ -37,13 +37,16 @@ class DemoDataSeeder extends Seeder
         $testModels = [];
         $parameterModels = [];
         foreach ($tests as $testData) {
-            $test = Test::create($testData);
+            // Idempotent: LabSystemSeeder/TestCatalogSeeder may have already
+            // created these tests (tests.name is unique).
+            $test = Test::updateOrCreate(['name' => $testData['name']], $testData);
             $testModels[] = $test;
             
-            // Add a default parameter for each test
-            $parameterModels[$test->id] = \App\Models\TestParameter::create([
+            // Add a default parameter for each test (unique per test+name)
+            $parameterModels[$test->id] = \App\Models\TestParameter::firstOrCreate([
                 'test_id' => $test->id,
                 'name' => $test->name . ' Result',
+            ], [
                 'unit' => 'N/A',
                 'reference_range' => 'Normal'
             ]);

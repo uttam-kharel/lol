@@ -1,0 +1,854 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "LIS REST API",
+        "description": "REST API for Laboratory Information System. Provides patient lookup, test request creation, and result retrieval for authorized third-party integrations.",
+        "contact": {
+            "email": "support@lis.local"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost",
+            "description": "Local server"
+        }
+    ],
+    "paths": {
+        "/api/auth/token": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Issue API token",
+                "description": "Authenticate with username/password and receive a Sanctum token for subsequent API requests.",
+                "operationId": "fd0e1e4965234fc8394585906c000873",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "username": {
+                                        "type": "string",
+                                        "example": "admin"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "password"
+                                    },
+                                    "device_name": {
+                                        "type": "string",
+                                        "example": "HIS-Integration"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Token issued successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "token": {
+                                            "type": "string",
+                                            "example": "1|abc123def456..."
+                                        },
+                                        "user": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Admin User"
+                                                },
+                                                "username": {
+                                                    "type": "string",
+                                                    "example": "admin"
+                                                },
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "admin@example.com"
+                                                },
+                                                "roles": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "example": [
+                                                        "admin"
+                                                    ]
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Invalid credentials"
+                    },
+                    "403": {
+                        "description": "Account deactivated"
+                    }
+                }
+            }
+        },
+        "/api/auth/revoke": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Revoke API token",
+                "description": "Revoke the current API token. This endpoint requires a valid Bearer token.",
+                "operationId": "d9f171acbba52255673eb03870475b61",
+                "responses": {
+                    "200": {
+                        "description": "Token revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Token revoked successfully."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/lab-orders": {
+            "post": {
+                "tags": [
+                    "Lab Orders"
+                ],
+                "summary": "Create lab order",
+                "description": "Create a new lab order with selected tests for a patient.",
+                "operationId": "977759a41ce08638c5dea801e57673b8",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "uhid": {
+                                        "type": "string",
+                                        "example": "UHID000001"
+                                    },
+                                    "test_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            1,
+                                            2,
+                                            3
+                                        ]
+                                    },
+                                    "referred_by": {
+                                        "type": "string",
+                                        "example": "Dr. Sharma",
+                                        "nullable": true
+                                    },
+                                    "patient_type": {
+                                        "type": "string",
+                                        "example": "OP",
+                                        "enum": [
+                                            "OP",
+                                            "IP"
+                                        ]
+                                    },
+                                    "patient_from": {
+                                        "type": "string",
+                                        "example": "OPD",
+                                        "nullable": true
+                                    },
+                                    "specimen_types": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "Blood",
+                                            "Serum"
+                                        ],
+                                        "nullable": true
+                                    },
+                                    "is_stat": {
+                                        "type": "boolean",
+                                        "example": false,
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Lab order created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Lab order created successfully."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/LabOrder"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/lab-orders/{labNo}/results": {
+            "get": {
+                "tags": [
+                    "Lab Orders"
+                ],
+                "summary": "Get lab order results",
+                "description": "Retrieve all results for a lab order including sample findings and verifications.",
+                "operationId": "44c33ef1c973dcf8cc8c911da913eba7",
+                "parameters": [
+                    {
+                        "name": "labNo",
+                        "in": "path",
+                        "description": "Lab order number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lab order with results",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/LabOrder"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Lab order not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/patients": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "List / Search patients",
+                "description": "Search patients by UHID, name, or phone. Returns paginated results.",
+                "operationId": "0df0d65f049161931654c3e188ca8f93",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Search term (matches UHID, name, phone)",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Items per page (default: 15)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list of patients",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Patient"
+                                            }
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/patients/{uhid}": {
+            "get": {
+                "tags": [
+                    "Patients"
+                ],
+                "summary": "Get patient by UHID",
+                "description": "Retrieve a single patient record by their Unique Health Identifier.",
+                "operationId": "be43f0b4a7d941a9a79160cc6bc21c3c",
+                "parameters": [
+                    {
+                        "name": "uhid",
+                        "in": "path",
+                        "description": "Patient UHID",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Patient details",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Patient"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Patient not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/billing/{labOrder}/print": {
+            "get": {
+                "tags": [
+                    "Billing"
+                ],
+                "summary": "Print Bill",
+                "description": "Generates and returns a printable HTML view of a lab order's bill/invoice. Includes patient information, ordered tests, and billing details.",
+                "operationId": "86798c02e68f3bb198793d9bc18ec196",
+                "parameters": [
+                    {
+                        "name": "labOrder",
+                        "in": "path",
+                        "description": "The Lab Order ID",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "HTML view of the printed bill"
+                    },
+                    "404": {
+                        "description": "Lab Order not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/investigation/patient/{labNo}/details": {
+            "get": {
+                "tags": [
+                    "Investigation"
+                ],
+                "summary": "Patient Details",
+                "description": "Retrieves summary/header information for a patient's lab order. Returns patient demographics, billing info, and the first sample's details.",
+                "operationId": "2e0c460c79574a057fad728d4d8e6be8",
+                "parameters": [
+                    {
+                        "name": "labNo",
+                        "in": "path",
+                        "description": "The lab order number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Patient details with billing and first sample info"
+                    },
+                    "404": {
+                        "description": "Lab Order not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/investigation/patient/{labNo}/sample-collection": {
+            "get": {
+                "tags": [
+                    "Investigation"
+                ],
+                "summary": "Sample Collection",
+                "description": "Retrieves sample collection status grouped into pending and complete lists. Pending samples are grouped by department, complete samples by specimen type.",
+                "operationId": "cb262c73bd3468963bcc2f4e45be3ddc",
+                "parameters": [
+                    {
+                        "name": "labNo",
+                        "in": "path",
+                        "description": "The lab order number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sample collection status grouped into pending and complete"
+                    },
+                    "404": {
+                        "description": "Lab Order not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/investigation/patient/{labNo}/findings-entry": {
+            "get": {
+                "tags": [
+                    "Investigation"
+                ],
+                "summary": "Findings Entry",
+                "description": "Retrieves test parameters grouped by test group for entering lab results. Existing findings are matched to parameters with units and reference ranges.",
+                "operationId": "29100b3eff98d9b6a2a740ac7e2712fd",
+                "parameters": [
+                    {
+                        "name": "labNo",
+                        "in": "path",
+                        "description": "The lab order number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Test parameters grouped by group for findings entry"
+                    },
+                    "404": {
+                        "description": "Lab Order not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/investigation/patient/{labNo}/verification": {
+            "get": {
+                "tags": [
+                    "Investigation"
+                ],
+                "summary": "Verification",
+                "description": "Retrieves the same data as Findings Entry but under the verification key for the verification workflow step.",
+                "operationId": "4b949646e4806764c97ab7e2b9735c6f",
+                "parameters": [
+                    {
+                        "name": "labNo",
+                        "in": "path",
+                        "description": "The lab order number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Test parameters grouped for verification"
+                    },
+                    "404": {
+                        "description": "Lab Order not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/investigation/patient/{labNo}/dispatch": {
+            "get": {
+                "tags": [
+                    "Investigation"
+                ],
+                "summary": "Dispatch",
+                "description": "Retrieves sample dispatch status for releasing finalized reports. Status codes: D (Dispatched), V (Verified), FE (Finding Entered), C (Collected).",
+                "operationId": "9b05865c0cc2f3078a0211f80de9ebec",
+                "parameters": [
+                    {
+                        "name": "labNo",
+                        "in": "path",
+                        "description": "The lab order number",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dispatch status for each sample"
+                    },
+                    "404": {
+                        "description": "Lab Order not found"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Patient": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "uhid": {
+                        "type": "string",
+                        "example": "UHID000001"
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Mr.",
+                        "nullable": true
+                    },
+                    "first_name": {
+                        "type": "string",
+                        "example": "Ram",
+                        "nullable": true
+                    },
+                    "last_name": {
+                        "type": "string",
+                        "example": "Sharma",
+                        "nullable": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Ram Sharma"
+                    },
+                    "age": {
+                        "type": "string",
+                        "example": "30"
+                    },
+                    "gender": {
+                        "type": "string",
+                        "example": "M",
+                        "enum": [
+                            "M",
+                            "F",
+                            "O"
+                        ]
+                    },
+                    "phone": {
+                        "type": "string",
+                        "example": "9841234567",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "example": "ram@example.com",
+                        "nullable": true
+                    },
+                    "address": {
+                        "type": "string",
+                        "example": "Kathmandu",
+                        "nullable": true
+                    },
+                    "country": {
+                        "type": "string",
+                        "example": "NEPAL"
+                    },
+                    "district": {
+                        "type": "string",
+                        "example": "Kathmandu",
+                        "nullable": true
+                    },
+                    "dob_ad": {
+                        "type": "string",
+                        "example": "1994-01-15",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "example": "2026-07-08T00:00:00.000000Z"
+                    }
+                },
+                "type": "object"
+            },
+            "LabOrder": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "lab_no": {
+                        "type": "string",
+                        "example": "L2600001"
+                    },
+                    "patient": {
+                        "$ref": "#/components/schemas/Patient"
+                    },
+                    "bill_no": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "referred_by": {
+                        "type": "string",
+                        "example": "Dr. Sharma",
+                        "nullable": true
+                    },
+                    "patient_type": {
+                        "type": "string",
+                        "example": "OP"
+                    },
+                    "samples": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Sample"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "Sample": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "test": {
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "example": 1
+                            },
+                            "name": {
+                                "type": "string",
+                                "example": "CBC"
+                            },
+                            "unit": {
+                                "type": "string",
+                                "example": "mg/dL",
+                                "nullable": true
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "specimen_type": {
+                        "type": "string",
+                        "example": "Blood",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "example": "Collected"
+                    },
+                    "findings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Finding"
+                        }
+                    }
+                },
+                "type": "object"
+            },
+            "Finding": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "parameter": {
+                        "properties": {
+                            "id": {
+                                "type": "integer",
+                                "example": 1
+                            },
+                            "name": {
+                                "type": "string",
+                                "example": "Hemoglobin"
+                            },
+                            "unit": {
+                                "type": "string",
+                                "example": "g/dL",
+                                "nullable": true
+                            },
+                            "reference_range": {
+                                "type": "string",
+                                "example": "13.0-17.0",
+                                "nullable": true
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "result_value": {
+                        "type": "string",
+                        "example": "14.5",
+                        "nullable": true
+                    },
+                    "flag": {
+                        "type": "string",
+                        "example": "Normal"
+                    },
+                    "entered_by": {
+                        "type": "string",
+                        "example": "Lab Tech",
+                        "nullable": true
+                    },
+                    "entered_at": {
+                        "type": "string",
+                        "example": "2026-07-08T10:30:00.000000Z",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "description": "Enter your Bearer token obtained from POST /api/auth/token.",
+                "scheme": "bearer",
+                "bearerFormat": "Sanctum"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Authentication",
+            "description": "Authentication"
+        },
+        {
+            "name": "Lab Orders",
+            "description": "Lab Orders"
+        },
+        {
+            "name": "Patients",
+            "description": "Patients"
+        },
+        {
+            "name": "Billing",
+            "description": "Billing"
+        },
+        {
+            "name": "Investigation",
+            "description": "Investigation"
+        }
+    ],
+    "security": [
+        {
+            "sanctum": []
+        }
+    ]
+}

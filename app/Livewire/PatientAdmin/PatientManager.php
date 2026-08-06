@@ -6,6 +6,8 @@ use App\Models\Patient;
 use App\Models\Test;
 use App\Models\LabOrder;
 use App\Models\Sample;
+use App\Validation\PatientRegistrationRules;
+use App\Validation\BillingRules;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Carbon\Carbon;
@@ -271,8 +273,11 @@ class PatientManager extends Component
 
     public function saveBilling()
     {
-        if (count($this->selectedTests) === 0) {
-            $this->dispatch('show-toast', type: 'error', message: 'Select at least one test to bill.');
+        $this->validate(BillingRules::create());
+
+        $validTestIds = Test::whereIn('id', $this->selectedTests)->pluck('id')->toArray();
+        if (count($validTestIds) !== count($this->selectedTests)) {
+            $this->dispatch('show-toast', type: 'error', message: 'Some selected tests are invalid or no longer available.');
             return;
         }
 
@@ -293,7 +298,7 @@ class PatientManager extends Component
                 'patient_from' => $this->patientFromType ?? 'OP',
             ]);
 
-            foreach ($this->selectedTests as $testId) {
+            foreach ($validTestIds as $testId) {
                 Sample::create([
                     'lab_order_id' => $labOrder->id,
                     'test_id' => $testId,
@@ -622,18 +627,22 @@ class PatientManager extends Component
                 $query->where('uhid', 'ilike', '%' . $this->identifierNo . '%');
             })
             ->when($this->activeTab !== 'All', function ($query) {
-                if ($this->activeTab === 'New Patients') {
-                    $query->whereDate('created_at', today());
-                }
+                match ($this->activeTab) {
+                    'New Patients' => $query->whereDate('created_at', today()),
+                    'Follow-up Patients' => $query->has('labOrders', '>', 1),
+                    'In Patients' => $query->whereHas('labOrders', fn($q) => $q->where('patient_type', 'IP')),
+                    'From Appointment' => $query->whereHas('labOrders', fn($q) => $q->where('patient_from', 'Appointment')),
+                    default => null,
+                };
             })
             ->orderBy('id', 'desc');
 
         $counts = [
             'All' => Patient::count(),
             'New Patients' => Patient::whereDate('created_at', today())->count(),
-            'Follow-up Patients' => 0,
-            'In Patients' => 0,
-            'From Appointment' => 0,
+            'Follow-up Patients' => Patient::has('labOrders', '>', 1)->count(),
+            'In Patients' => Patient::whereHas('labOrders', fn($q) => $q->where('patient_type', 'IP'))->count(),
+            'From Appointment' => Patient::whereHas('labOrders', fn($q) => $q->where('patient_from', 'Appointment'))->count(),
         ];
 
         return view('livewire.patient-admin.patient-manager', [

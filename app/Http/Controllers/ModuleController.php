@@ -64,15 +64,15 @@ class ModuleController extends Controller
                 $data['patients'] = $investigationController->patientList();
             }
 
-            return view($view, $data);
-        }
+            if (in_array($submodule, ['test-setup', 'department-setup'])) {
+                return view('modules.settings.setup', [
+                    'module' => $module,
+                    'submodule' => $submodule,
+                    'moduleConfig' => $moduleConfig
+                ]);
+            }
 
-        if (in_array($submodule, ['module-setup', 'user-setup', 'test-setup', 'role-setup'])) {
-            return view('modules.settings.setup', [
-                'module' => $module,
-                'submodule' => $submodule,
-                'moduleConfig' => $moduleConfig
-            ]);
+            return view($view, $data);
         }
 
         if ($module === 'patient-administration') {
@@ -114,9 +114,16 @@ class ModuleController extends Controller
 
         if ($module === 'user-management') {
             if (!$submodule || $submodule === 'dashboard') {
+                $activeUsers = \App\Models\User::where('is_active', true)->count();
+                $totalUsers = \App\Models\User::count();
+                $usersWithRole = \App\Models\User::whereHas('roles')->count();
+
                 return view('modules.user-management.dashboard', [
                     'module' => $module,
-                    'moduleConfig' => $moduleConfig
+                    'moduleConfig' => $moduleConfig,
+                    'activeUsers' => $activeUsers,
+                    'totalUsers' => $totalUsers,
+                    'usersWithRole' => $usersWithRole,
                 ]);
             }
             if (in_array($submodule, ['user-setup', 'setup', 'role-setup'])) {
@@ -128,9 +135,6 @@ class ModuleController extends Controller
             }
         }
 
-        // Setup submodules (module-setup / user-setup / test-setup / role-setup)
-        // are already handled by the generic check above — this only routes the
-        // Settings module's landing page.
         if ($module === 'settings') {
             if (!$submodule || $submodule === 'dashboard') {
                 return view('modules.settings.dashboard', [

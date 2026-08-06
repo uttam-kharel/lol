@@ -116,7 +116,7 @@
                 <div tabindex="0" role="button" class="btn btn-ghost px-2 h-9 rounded-full border border-base-200 hover:border-base-300 hover:bg-base-100/50 gap-1.5">
                     <div class="avatar placeholder">
                         <div class="bg-primary text-primary-content rounded-full w-6 h-6">
-                            <span class="text-[9px] font-black">{{ Str::upper(Str::substr(Auth::user()->name, 0, 2)) }}</span>
+                            <span class="text-[9px] font-black">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(Auth::user()->name, 0, 2)) }}</span>
                         </div>
                     </div>
                     <span class="hidden sm:block text-xs font-bold">{{ Auth::user()->name }}</span>

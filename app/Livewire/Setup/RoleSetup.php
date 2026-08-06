@@ -5,6 +5,8 @@ namespace App\Livewire\Setup;
 use Livewire\Component;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use App\Validation\RoleSetupRules;
+use Illuminate\Support\Facades\Validator;
 
 class RoleSetup extends Component
 {
@@ -76,8 +78,18 @@ class RoleSetup extends Component
 
     public function save()
     {
-        if (!$this->activeRoleId) return;
-        $role = Role::findById($this->activeRoleId);
+        $validator = Validator::make(['activeRoleId' => $this->activeRoleId], RoleSetupRules::save());
+        if ($validator->fails()) {
+            session()->flash('message', 'Please select a valid role to configure privileges.');
+            return;
+        }
+
+        try {
+            $role = Role::findById($this->activeRoleId);
+        } catch (\Exception $e) {
+            session()->flash('message', 'Selected role not found.');
+            return;
+        }
 
         $selectedPerms = [];
         $actions = ['create', 'read', 'update', 'delete'];

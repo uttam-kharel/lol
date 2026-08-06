@@ -1,0 +1,193 @@
+name: 'Lab Orders'
+description: 'Create test requests and retrieve results.'
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/lab-orders
+    metadata:
+      custom: []
+      groupName: 'Lab Orders'
+      groupDescription: 'Create test requests and retrieve results.'
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Create Lab Order'
+      description: 'Create a new lab order with selected tests for a patient.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_KEY}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      uhid:
+        custom: []
+        name: uhid
+        description: 'Patient UHID. Must match an existing stored value.'
+        required: true
+        example: UHID000001
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      test_ids:
+        custom: []
+        name: test_ids
+        description: 'Must match an existing stored value.'
+        required: true
+        example:
+          - 16
+        type: 'integer[]'
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      referred_by:
+        custom: []
+        name: referred_by
+        description: 'Referring doctor name. Must not be greater than 255 characters.'
+        required: false
+        example: 'n'
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      patient_type:
+        custom: []
+        name: patient_type
+        description: 'OP or IP.'
+        required: false
+        example: OP
+        type: string
+        enumValues:
+          - OP
+          - IP
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      patient_from:
+        custom: []
+        name: patient_from
+        description: 'Department / ward. Must not be greater than 255 characters.'
+        required: false
+        example: g
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      specimen_types:
+        custom: []
+        name: specimen_types
+        description: 'Must not be greater than 255 characters.'
+        required: false
+        example:
+          - z
+        type: 'string[]'
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+      is_stat:
+        custom: []
+        name: is_stat
+        description: 'Mark as STAT (urgent).'
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      uhid: UHID000001
+      test_ids:
+        - 16
+      referred_by: 'n'
+      patient_type: OP
+      patient_from: g
+      specimen_types:
+        - z
+      is_stat: false
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 201
+        content: '{"message":"Lab order created successfully.","data":[]}'
+        headers: []
+        description: ''
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/lab-orders/{labNo}/results'
+    metadata:
+      custom: []
+      groupName: 'Lab Orders'
+      groupDescription: 'Create test requests and retrieve results.'
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Get Lab Order Results'
+      description: 'Retrieve all results for a lab order including sample findings and verifications.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_KEY}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      labNo:
+        custom: []
+        name: labNo
+        description: 'Lab order number'
+        required: true
+        example: L2600001
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      labNo: L2600001
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"data":{"id":8,"lab_no":"L2633724","bill_no":null,"bill_date":null,"referred_by":"Miss Pearl Hauck","patient_type":"OP","patient_from":null,"created_at":"2026-07-08T13:08:12.000000Z","updated_at":"2026-07-08T13:08:12.000000Z"}}'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 404
+        content: '{"message":"Lab order not found."}'
+        headers: []
+        description: ''
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null

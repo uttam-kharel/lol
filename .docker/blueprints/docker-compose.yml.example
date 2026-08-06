@@ -72,7 +72,7 @@ services:
     container_name: lis-web
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "8081:80"
     depends_on:
       - app
     volumes:

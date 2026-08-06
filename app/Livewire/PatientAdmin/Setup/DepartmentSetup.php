@@ -3,9 +3,9 @@
 namespace App\Livewire\PatientAdmin\Setup;
 
 use App\Models\TestDepartment;
+use App\Validation\TestSetupRules;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Illuminate\Validation\Rule;
 
 class DepartmentSetup extends Component
 {
@@ -38,14 +38,7 @@ class DepartmentSetup extends Component
 
     public function save()
     {
-        $this->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('test_departments', 'name')->ignore($this->editingId),
-            ],
-        ]);
+        $this->validate(TestSetupRules::department($this->editingId));
 
         if ($this->editingId) {
             TestDepartment::find($this->editingId)->update(['name' => $this->name]);

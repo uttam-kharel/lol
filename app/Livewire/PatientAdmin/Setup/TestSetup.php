@@ -4,9 +4,9 @@ namespace App\Livewire\PatientAdmin\Setup;
 
 use App\Models\Test;
 use App\Models\TestDepartment;
+use App\Validation\TestSetupRules;
 use Livewire\Component;
 use Livewire\WithPagination;
-use Illuminate\Validation\Rule;
 
 class TestSetup extends Component
 {
@@ -15,6 +15,7 @@ class TestSetup extends Component
     public $search = '';
     public $name = '';
     public $price = 0;
+    public $department_id = null;
     public $group_id = null;
     public $unit = '';
     public $method = '';
@@ -48,19 +49,7 @@ class TestSetup extends Component
 
     public function save()
     {
-        $this->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('tests', 'name')->ignore($this->editingId),
-            ],
-            'price' => 'required|numeric|min:0',
-            'department_id' => 'required|exists:test_departments,id',
-            'group_id' => 'nullable|exists:test_groups,id',
-            'unit' => 'nullable|string|max:50',
-            'method' => 'nullable|string|max:50',
-        ]);
+        $this->validate(TestSetupRules::patientAdminTest($this->editingId));
 
         $data = [
             'name' => $this->name,
@@ -100,6 +89,8 @@ class TestSetup extends Component
             'tests' => $tests,
             'departments' => TestDepartment::orderBy('name')->get(),
             'groups' => \App\Models\TestGroup::orderBy('name')->get(),
+            'totalTests' => Test::count(),
+            'totalDepartments' => TestDepartment::count(),
         ]);
     }
 }

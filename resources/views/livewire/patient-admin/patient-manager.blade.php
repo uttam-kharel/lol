@@ -40,7 +40,7 @@
 
             <div class="shrink-0 flex items-center gap-2">
                 <button wire:click="createNew" class="btn btn-sm btn-primary h-8 min-h-8 px-5 rounded-lg font-black text-[10px] gap-2 shadow-lg shadow-primary/30 hover:scale-105 active:scale-95 transition-all uppercase tracking-widest">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg>
+                    <x-heroicon-m-plus class="!w-3.5 !h-3.5" stroke-width="3" />
                     New Patient
                 </button>
             </div>
@@ -100,7 +100,7 @@
                 </div>
                 <div class="w-full lg:w-32">
                     <button class="btn btn-sm btn-primary hover:brightness-110 border-none text-primary-content font-bold h-8 min-h-8 px-4 rounded-lg shadow-lg shadow-primary/30 w-full group transition-all hover:scale-105 active:scale-95">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 mr-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <x-heroicon-m-arrow-path class="!w-3.5 !h-3.5 mr-0.5" stroke-width="2.5" />
                         Refresh
                     </button>
                 </div>
@@ -167,7 +167,7 @@
                                                 BILLING
                                             </button>
                                             <button wire:click="edit({{ $patient->id }})" class="btn btn-xs btn-circle btn-ghost h-7 w-7 hover:bg-base-200 transition-all">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                                <x-heroicon-m-pencil class="!w-3.5 !h-3.5" stroke-width="2.5" />
                                             </button>
                                         </div>
                                     </td>
@@ -188,7 +188,7 @@
             <div class="px-6 py-3 bg-base-50 border-b border-base-200 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-4">
                     <button wire:click="$set('mode', 'list')" class="btn btn-circle btn-ghost btn-sm hover:bg-base-200 transition-all">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-base-content/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m15 18-6-6 6-6"/></svg>
+                        <x-heroicon-m-chevron-left class="w-5 h-5 text-base-content/40" stroke-width="3" />
                     </button>
                     <div>
                         <h2 class="text-sm font-black text-base-content uppercase tracking-tight flex items-center gap-2">
@@ -395,7 +395,7 @@
                     <div class="p-5 border-b border-base-200 bg-white shadow-sm flex items-center justify-between">
                         <span class="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Billing Summary</span>
                         <div class="w-7 h-7 rounded-lg bg-primary/5 flex items-center justify-center text-primary">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            <x-heroicon-m-credit-card class="w-3.5 h-3.5" stroke-width="2.5" />
                         </div>
                     </div>
                     
@@ -437,7 +437,7 @@
                     <div class="p-5 border-t border-base-200 bg-white">
                         <button wire:click="save" class="btn btn-primary btn-block h-10 rounded-lg font-bold text-[11px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 group">
                             <span>Register Case</span>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 group-hover:translate-x-1 duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m9 18 6-6-6-6"/></svg>
+                            <x-heroicon-m-chevron-right class="w-3.5 h-3.5 group-hover:translate-x-1 duration-300" stroke-width="3" />
                         </button>
                     </div>
                 </div>
@@ -615,7 +615,7 @@ body { font-family: 'Poppins', sans-serif; font-size: 13px; color: #1f2937; marg
                             <span class="text-[9px] font-black text-primary uppercase tracking-[0.2em] mb-0.5 block">Order Entry</span>
                             <h3 class="text-sm font-black text-base-content tracking-tight uppercase">{{ $billingPatient->name ?? '---' }}</h3>
                         </div>
-                        <button wire:click="closeBilling" class="btn btn-circle btn-ghost btn-sm hover:bg-base-200 transition-all"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-base-content/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                        <button wire:click="closeBilling" class="btn btn-circle btn-ghost btn-sm hover:bg-base-200 transition-all"><x-heroicon-m-x-mark class="w-5 h-5 text-base-content/40" stroke-width="3" /></button>
                     </div>
                     
                     <div class="flex-1 overflow-y-auto p-5 space-y-6 no-scrollbar">
@@ -632,7 +632,7 @@ body { font-family: 'Poppins', sans-serif; font-size: 13px; color: #1f2937; marg
                                             <div class="flex items-start justify-between mb-0.5">
                                                 <span class="text-[10.5px] font-black text-base-content uppercase group-hover/test:text-primary transition-colors leading-tight">{{ $test->name }}</span>
                                                 <div class="w-3.5 h-3.5 rounded-full border border-base-300 flex items-center justify-center transition-all {{ in_array($test->id, $selectedTests) ? 'bg-primary border-primary text-white' : '' }}">
-                                                    @if(in_array($test->id, $selectedTests)) <svg xmlns="http://www.w3.org/2000/svg" class="w-2 h-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M20 6 9 17l-5-5"/></svg> @endif
+                                                    @if(in_array($test->id, $selectedTests)) <x-heroicon-m-check class="w-2 h-2" stroke-width="4" /> @endif
                                                 </div>
                                             </div>
                                             <span class="text-[9px] font-bold text-base-content/40">Rs. {{ number_format($test->default_price ?? 0, 2) }}</span>
@@ -664,7 +664,13 @@ body { font-family: 'Poppins', sans-serif; font-size: 13px; color: #1f2937; marg
                             <span class="text-[9px] font-bold text-white/50 uppercase tracking-widest">Net Pay</span>
                             <span class="text-xl font-black text-white tracking-tighter">Rs. {{ number_format($this->billingTotal, 2) }}</span>
                         </div>
-                        <button wire:click="saveBilling" {{ count($selectedTests) === 0 ? 'disabled' : '' }} class="btn btn-primary btn-block h-10 rounded-lg font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">Submit Order</button>
+                        <button wire:click="saveBilling" wire:loading.attr="disabled" wire:target="saveBilling" {{ count($selectedTests) === 0 ? 'disabled' : '' }} class="btn btn-primary btn-block h-10 rounded-lg font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">
+                            <span wire:loading.remove wire:target="saveBilling" class="flex items-center justify-center gap-2">Submit Order</span>
+                            <span wire:loading wire:target="saveBilling" class="flex items-center justify-center gap-2">
+                                <span class="loading loading-spinner loading-xs"></span>
+                                Processing...
+                            </span>
+                        </button>
                     </div>
                 </div>
             </div>

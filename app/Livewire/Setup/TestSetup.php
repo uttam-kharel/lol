@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Setup;
 
+use App\Validation\TestSetupRules;
 use Livewire\Component;
 use App\Models\TestDepartment;
 use App\Models\TestGroup;
@@ -210,17 +211,13 @@ class TestSetup extends Component
     public function save()
     {
         if ($this->activeTab === 'departments') {
-            $this->validate(['name' => 'required|string|max:255']);
+            $this->validate(TestSetupRules::department($this->itemId));
             TestDepartment::updateOrCreate(['id' => $this->itemId], ['name' => $this->name]);
         } elseif ($this->activeTab === 'groups') {
-            $this->validate(['name' => 'required|string|max:255']);
+            $this->validate(TestSetupRules::group($this->itemId));
             TestGroup::updateOrCreate(['id' => $this->itemId], ['name' => $this->name]);
         } elseif ($this->activeTab === 'tests') {
-            $this->validate([
-                'name' => 'required|string|max:255',
-                'selectedDepartmentId' => 'required',
-                'selectedGroupId' => 'required'
-            ]);
+            $this->validate(TestSetupRules::test($this->itemId));
             Test::updateOrCreate(['id' => $this->itemId], [
                 'name' => $this->name,
                 'department_id' => $this->selectedDepartmentId,
@@ -230,10 +227,7 @@ class TestSetup extends Component
                 'default_price' => $this->default_price ?: 0,
             ]);
         } elseif ($this->activeTab === 'parameters') {
-            $this->validate([
-                'name' => 'required|string|max:255',
-                'selectedTestId' => 'required'
-            ]);
+            $this->validate(TestSetupRules::parameter($this->itemId, $this->selectedTestId));
             TestParameter::updateOrCreate(['id' => $this->itemId], [
                 'name' => $this->name,
                 'test_id' => $this->selectedTestId,

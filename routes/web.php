@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Auth\Login;
 use App\Http\Controllers\Auth\Logout;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Investigation\PatientDataController;
+use App\Http\Controllers\ModuleController;
 use Illuminate\Support\Facades\Route;
 
 

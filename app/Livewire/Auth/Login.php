@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Auth;
 
+use App\Models\User;
+use App\Validation\LoginRules;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Illuminate\Support\Facades\Auth;
@@ -21,17 +23,22 @@ class Login extends Component
 
     public function login()
     {
-        $credentials = $this->validate([
-            'username' => 'required',
-            'password' => 'required',
-        ]);
+        $credentials = $this->validate(LoginRules::login());
 
-        if (Auth::attempt($credentials, $this->remember)) {
-            session()->regenerate();
-            session()->flash('success', 'Welcome back!');
-            return $this->redirect(session()->pull('url.intended', route('home')));
+        $user = User::where('username', $credentials['username'])->first();
+
+        if (! $user || ! Auth::attempt($credentials, $this->remember)) {
+            $this->addError('username', 'The login information you entered is incorrect.');
+            return;
         }
 
-        $this->addError('username', 'The login information you entered is incorrect.');
+        if (! $user->is_active) {
+            $this->addError('username', 'Your account is deactivated. Please contact an administrator.');
+            return;
+        }
+
+        session()->regenerate();
+        session()->flash('success', 'Welcome back!');
+        return $this->redirect(session()->pull('url.intended', route('home')));
     }
 }
