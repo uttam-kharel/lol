@@ -7,13 +7,15 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "blade-ui-kit/blade-heroicons": "^2.6",
+        "blade-ui-kit/blade-icons": "^1.9",
+        "darkaonline/l5-swagger": "^11.1",
         "knuckleswtf/scribe": "^5.11",
         "laravel/framework": "^12.0",
+        "laravel/sanctum": "^4.3",
         "laravel/tinker": "^2.10.1",
         "livewire/livewire": "^4.2",
-        "spatie/laravel-permission": "^7.2",
-        "blade-ui-kit/blade-heroicons": "^2.6",
-        "blade-ui-kit/blade-icons": "^1.9"
+        "spatie/laravel-permission": "^7.2"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.7",

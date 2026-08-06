@@ -1,58 +1,104 @@
-name: Billing
-description: |-
-
-  Endpoints for billing operations including invoice printing.
-  All endpoints require authentication.
+name: Patients
+description: 'Patient lookup and search.'
 endpoints:
   -
     custom: []
     httpMethods:
       - GET
-    uri: 'billing/{labOrder_id}/print'
+    uri: api/patients
     metadata:
       custom: []
-      groupName: Billing
-      groupDescription: |-
-
-        Endpoints for billing operations including invoice printing.
-        All endpoints require authentication.
+      groupName: Patients
+      groupDescription: 'Patient lookup and search.'
       subgroup: ''
       subgroupDescription: ''
-      title: 'Print Bill'
-      description: |-
-        Generates and returns a printable HTML view of a lab order's bill/invoice.
-        The view includes patient information, ordered tests, and billing details.
-      authenticated: false
+      title: 'List / Search Patients'
+      description: 'Search patients by UHID, name, or phone.'
+      authenticated: true
       deprecated: false
     headers:
+      Authorization: 'Bearer {YOUR_AUTH_KEY}'
       Content-Type: application/json
       Accept: application/json
-    urlParameters:
-      labOrder_id:
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters:
+      search:
         custom: []
-        name: labOrder_id
-        description: 'The ID of the labOrder.'
-        required: true
-        example: 1
+        name: search
+        description: 'Search term (matches UHID, name, phone)'
+        required: false
+        example: architecto
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      per_page:
+        custom: []
+        name: per_page
+        description: 'Items per page (default: 15)'
+        required: false
+        example: 15
         type: integer
         enumValues: []
         exampleWasSpecified: false
         nullable: false
         deprecated: false
-      labOrder:
+    cleanQueryParameters:
+      search: architecto
+      per_page: 15
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
         custom: []
-        name: labOrder
-        description: 'The Lab Order ID.'
+        status: 200
+        content: '{"data":[{"id":7,"uhid":"UHID049171","title":"Miss","first_name":"Aglae","last_name":"Koch","name":"Ramiro Okuneva","age":"35","gender":"M","phone":"918.832.7196","email":null,"address":"73498 Noah Path\nPort Domenico, KY 25744","country":"NEPAL","state":null,"district":null,"municipality":null,"ward_no":null,"dob_bs":null,"dob_ad":null,"marital_status":null,"relative_name":null,"relative_relation":null,"relative_contact":null,"scheme":null,"is_tg":false,"is_mlc":false,"created_at":"2026-07-08T13:08:12.000000Z","updated_at":"2026-07-08T13:08:12.000000Z"},{"id":8,"uhid":"UHID015066","title":"Mrs.","first_name":"Ashtyn","last_name":"O''Connell","name":"Donny Leffler","age":"23","gender":"F","phone":"+12063337339","email":null,"address":"459 Hank Oval Apt. 905\nKingberg, CO 53669","country":"NEPAL","state":null,"district":null,"municipality":null,"ward_no":null,"dob_bs":null,"dob_ad":null,"marital_status":null,"relative_name":null,"relative_relation":null,"relative_contact":null,"scheme":null,"is_tg":false,"is_mlc":false,"created_at":"2026-07-08T13:08:12.000000Z","updated_at":"2026-07-08T13:08:12.000000Z"}],"links":{"first":"\/?page=1","last":"\/?page=1","prev":null,"next":null},"meta":{"current_page":1,"from":1,"last_page":1,"links":[{"url":null,"label":"&laquo; Previous","page":null,"active":false},{"url":"\/?page=1","label":"1","page":1,"active":true},{"url":null,"label":"Next &raquo;","page":null,"active":false}],"path":"\/","per_page":15,"to":2,"total":2}}'
+        headers: []
+        description: ''
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/patients/{uhid}'
+    metadata:
+      custom: []
+      groupName: Patients
+      groupDescription: 'Patient lookup and search.'
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Get Patient by UHID'
+      description: 'Retrieve a single patient record by their Unique Health Identifier.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {YOUR_AUTH_KEY}'
+      Content-Type: application/json
+      Accept: application/json
+    urlParameters:
+      uhid:
+        custom: []
+        name: uhid
+        description: 'The patient UHID'
         required: true
-        example: 1
-        type: integer
+        example: UHID000001
+        type: string
         enumValues: []
-        exampleWasSpecified: true
+        exampleWasSpecified: false
         nullable: false
         deprecated: false
     cleanUrlParameters:
-      labOrder_id: 1
-      labOrder: 1
+      uhid: UHID000001
     queryParameters: []
     cleanQueryParameters: []
     bodyParameters: []
@@ -62,20 +108,20 @@ endpoints:
       -
         custom: []
         status: 200
-        content: 'Returns an HTML view of the printed bill.'
+        content: '{"data":{"id":9,"uhid":"UHID057680","title":"Miss","first_name":"Mathew","last_name":"Klocko","name":"Clara Cronin V","age":"40","gender":"M","phone":"930-786-5066","email":null,"address":"26432 Leuschke Throughway Apt. 227\nLake Audreyborough, MT 36080-0782","country":"NEPAL","state":null,"district":null,"municipality":null,"ward_no":null,"dob_bs":null,"dob_ad":null,"marital_status":null,"relative_name":null,"relative_relation":null,"relative_contact":null,"scheme":null,"is_tg":false,"is_mlc":false,"created_at":"2026-07-08T13:08:12.000000Z","updated_at":"2026-07-08T13:08:12.000000Z"}}'
         headers: []
         description: ''
       -
         custom: []
         status: 404
-        content: |-
-          {
-            "message": "No query results for model [App\\Models\\LabOrder]"
-          }
+        content: '{"message":"Patient not found."}'
         headers: []
         description: ''
     responseFields: []
-    auth: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer 6g43cv8PD1aE5beadkZfhV6'
     controller: null
     method: null
     route: null
