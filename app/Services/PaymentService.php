@@ -28,7 +28,7 @@ class PaymentService
     public function methods(): array
     {
         $methods = [self::CASH];
-        foreach ([self::KHALTI, self::ESEWA, self::IMEPAY] as $method) {
+        foreach ([self::KHALTI, self::IMEPAY] as $method) {
             if ($this->isEnabled($method)) {
                 $methods[] = $method;
             }

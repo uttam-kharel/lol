@@ -288,7 +288,7 @@
                     <h3 class="text-sm font-bold text-base-content tracking-tight">Book Appointment</h3>
                     <p class="text-[10px] text-base-content/45 font-medium mt-0.5">{{ $doctor->name }} · {{ $dateLabel }}</p>
                 </div>
-                <button wire:click="showBooking = false" class="btn btn-ghost btn-sm btn-circle hover:rotate-90 transition-all duration-200">
+                <button type="button" wire:click="showBooking = false" class="btn btn-ghost btn-sm btn-circle hover:rotate-90 transition-all duration-200">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
                 </button>
             </div>

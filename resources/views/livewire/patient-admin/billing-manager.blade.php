@@ -138,8 +138,8 @@
                             </button>
                         @endforeach
                     </div>
-                    @if(!in_array('Khalti', $paymentMethods) && !in_array('eSewa', $paymentMethods) && !in_array('IME Pay', $paymentMethods))
-                        <p class="text-[9px] text-base-content/35 font-semibold mt-1.5">Enable a gateway in .env (KHALTI_ENABLED / ESEWA_ENABLED / IMEPAY_ENABLED) to accept digital payments.</p>
+                    @if(!in_array('Khalti', $paymentMethods) && !in_array('IME Pay', $paymentMethods))
+                        <p class="text-[9px] text-base-content/35 font-semibold mt-1.5">Enable a gateway in .env (KHALTI_ENABLED / IMEPAY_ENABLED) to accept digital payments.</p>
                     @endif
                 </div>
 
