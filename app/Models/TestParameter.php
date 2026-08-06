@@ -18,4 +18,14 @@ class TestParameter extends Model
     {
         return $this->belongsTo(Test::class);
     }
+
+    public function referenceRanges()
+    {
+        return $this->hasMany(ReferenceRange::class)->orderBy('gender')->orderBy('age_from');
+    }
+
+    public function findings()
+    {
+        return $this->hasMany(Finding::class);
+    }
 }

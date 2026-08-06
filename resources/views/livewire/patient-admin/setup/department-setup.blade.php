@@ -71,11 +71,7 @@
             </table>
         </div>
         
-        @if($departments->hasPages())
-            <div class="p-6 border-t border-base-100 shrink-0 bg-white">
-                {{ $departments->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$departments" />
     </div>
 
     {{-- Department Modal --}}

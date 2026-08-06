@@ -22,4 +22,14 @@ class Patient extends Model
     {
         return $this->hasMany(LabOrder::class);
     }
+
+    public function followUps()
+    {
+        return $this->hasMany(FollowUp::class);
+    }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class);
+    }
 }

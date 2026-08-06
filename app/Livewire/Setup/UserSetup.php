@@ -14,6 +14,12 @@ class UserSetup extends Component
 
     public $search = '';
     public $roleFilter = '';
+    public int $perPage = 15;
+
+    public function updatedPerPage()
+    {
+        $this->resetPage();
+    }
 
     public $userId = null;
     public $name = '';

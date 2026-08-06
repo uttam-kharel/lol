@@ -178,9 +178,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="px-6 py-3 bg-base-100 border-t border-base-200 shrink-0">
-                    {{ $patients->links() }}
-                </div>
+                <x-pagination :paginator="$patients" />
             </div>
         </div>
     @else
@@ -290,6 +288,39 @@
 
                     <div class="flex items-center gap-3 mt-8 mb-2">
                         <div class="h-px flex-1 bg-primary/10"></div>
+                        <span class="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Portal Login (Patient Result Site)</span>
+                        <div class="h-px flex-1 bg-primary/10"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div class="group">
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Portal Username</label>
+                            @if($isEditing)
+                                {{-- Read-only on edit: renaming would orphan the portal account's existing reports --}}
+                                <input type="text" wire:model="portalUsername" disabled placeholder="Auto from phone" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/40 bg-base-200">
+                            @else
+                                <input type="text" wire:model="portalUsername" placeholder="Auto from phone" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
+                            @endif
+                        </div>
+                        <div class="group">
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Portal Password</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" wire:model="portalPassword" placeholder="Auto-generated" class="input input-sm border-base-300 flex-1 h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
+                                @if($isEditing)
+                                    <button wire:click="regeneratePortalPassword" title="Generate new password" class="btn btn-sm h-8 min-h-8 px-3 rounded-lg border border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 font-bold text-[10px] uppercase tracking-widest">Regen</button>
+                                @endif
+                            </div>
+                        </div>
+                        <div class="group">
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Note</label>
+                            <div class="text-[10px] font-semibold text-base-content/40 bg-base-200/50 rounded-lg px-3 py-2 h-8 flex items-center">
+                                Patient uses these at the public report site.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 mt-8 mb-2">
+                        <div class="h-px flex-1 bg-primary/10"></div>
                         <span class="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">03 Residency Information</span>
                         <div class="h-px flex-1 bg-primary/10"></div>
                     </div>
@@ -375,6 +406,60 @@
                 </div>
             </div>
         </div>
+    @endif
+
+    {{-- Portal Credentials Modal --}}
+    @if($showPortalCredentials)
+    <div class="modal modal-open" style="background-color: rgba(0,0,0,0.6); backdrop-filter: blur(4px);" wire:key="portal-creds-modal">
+        <div class="modal-box max-w-md p-0 overflow-hidden bg-base-100 rounded-2xl shadow-2xl border border-white/20 font-sans">
+            <div class="px-6 py-4 border-b border-base-200 flex justify-between items-center bg-base-50">
+                <div>
+                    <span class="text-[9px] font-black text-primary uppercase tracking-[0.2em] mb-0.5 block">Patient Portal Access</span>
+                    <h3 class="text-sm font-black text-base-content tracking-tight uppercase">{{ $patientName ?: 'Patient' }}</h3>
+                </div>
+                <button wire:click="closePortalCredentials" class="btn btn-circle btn-ghost btn-sm hover:bg-base-200 transition-all"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-base-content/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                @if($portalSyncSuccess)
+                    <div class="flex items-center gap-2 bg-success/10 text-success px-4 py-3 rounded-xl text-xs font-bold">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        {{ $portalSyncMessage ?: 'Account created on patient portal.' }}
+                    </div>
+                @else
+                    <div class="flex items-center gap-2 bg-warning/10 text-warning px-4 py-3 rounded-xl text-xs font-bold">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        {{ $portalSyncMessage ?: 'Portal sync pending.' }}
+                    </div>
+                @endif
+
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between bg-base-200/50 border border-base-200 rounded-xl px-4 py-3">
+                        <div>
+                            <span class="text-[9px] font-bold text-base-content/40 uppercase tracking-widest">Username</span>
+                            <p class="text-sm font-black text-base-content tracking-wide">{{ $portalUsername }}</p>
+                        </div>
+                        <button onclick="navigator.clipboard.writeText('{{ $portalUsername }}')" class="btn btn-xs btn-ghost hover:bg-base-300/50 text-base-content/50 font-bold">Copy</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-base-200/50 border border-base-200 rounded-xl px-4 py-3">
+                        <div>
+                            <span class="text-[9px] font-bold text-base-content/40 uppercase tracking-widest">Password</span>
+                            <p class="text-sm font-black text-base-content tracking-wide">{{ $portalPassword }}</p>
+                        </div>
+                        <button onclick="navigator.clipboard.writeText('{{ $portalPassword }}')" class="btn btn-xs btn-ghost hover:bg-base-300/50 text-base-content/50 font-bold">Copy</button>
+                    </div>
+                </div>
+
+                <div class="text-[10px] font-semibold text-base-content/40 leading-relaxed bg-info/5 border border-info/20 rounded-xl px-4 py-3">
+                    Share these credentials with the patient. They log in at the public report site to view their results.
+                </div>
+
+                <div class="flex justify-end">
+                    <button wire:click="closePortalCredentials" class="btn btn-primary h-9 min-h-9 px-8 rounded-lg font-bold text-[11px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
     @endif
 
     {{-- Billing Modal --}}

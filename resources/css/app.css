@@ -2,6 +2,7 @@
 @import './themes/lis-light.css';
 @import './themes/lis-dark.css';
 @import './fonts/fonts.css';
+@import './design/harmony.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

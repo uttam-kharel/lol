@@ -51,16 +51,27 @@ class PatientDataController extends Controller
             $sample = $order->samples->first();
             $dept = $sample ? ($sample->test->department->name ?? '') : '';
             $method = $sample ? $sample->test->method : '';
+
+            // Real department-received state: derived from the sample status
+            // instead of the old hardcoded 'Pending'.
+            $received = match ($sample?->status) {
+                'Verified'     => 'Verified',
+                'Dispatched'   => 'Dispatched',
+                'Finding Entered' => 'Finding Entered',
+                'Collected'    => 'Collected',
+                null           => 'Not Collected',
+                default        => $sample->status,
+            };
             
             $base['details'] = [
-                'masterDepartment'   => 'PATHO',
+                'masterDepartment'   => $dept ?: 'MISC',
                 'department'         => $dept,
                 'method'             => $method,
                 'barcodeNo'          => substr($labNo, 1),
                 'billNo'             => $order->bill_no,
                 'billed'             => $order->bill_date ? $order->bill_date->format('Y-m-d H:i:s') : '',
                 'sampleCollected'    => $sample && $sample->collected_at ? $sample->collected_at->format('Y-m-d H:i:s') . ' (' . ($sample->collectedBy->name ?? 'System') . ')' : 'Not Collected',
-                'departmentReceived' => 'Pending',
+                'departmentReceived' => $received,
                 'uploadedFile'       => null,
             ];
             
@@ -136,7 +147,12 @@ class PatientDataController extends Controller
     {
         try {
             [$order, $base] = $this->getOrderData($labNo);
-            
+
+            $refService = app(\App\Services\ReferenceRangeService::class);
+            $deltaService = app(\App\Services\DeltaAnalysisService::class);
+            $patient = $order->patient;
+            $ageYears = $this->extractAgeYears($patient->age ?? null);
+
             $testGroups = [];
             foreach ($order->samples as $sample) {
                 $test = $sample->test;
@@ -147,15 +163,44 @@ class PatientDataController extends Controller
                 
                 foreach ($test->parameters as $param) {
                     $finding = $findingsMap->get($param->id);
+
+                    // Resolve the gender/age-specific reference range + flag
+                    $range = $refService->resolveFor($param, $patient->gender ?? null, $ageYears);
+                    $rangeId = $finding?->reference_range_id ?? $range?->id ?? null;
+                    $displayRange = $finding?->display_range
+                        ?? $range?->display_range
+                        ?? $param->reference_range;
+
+                    $flag = $finding?->flag;
+                    if ($finding && empty($flag)) {
+                        $flag = $refService->flag($finding->result_value, $range);
+                    }
+
+                    // Delta analysis: previous result for the same parameter & patient
+                    $previous = $deltaService->historyFor($patient, $param, $finding?->id)->first();
+                    $computed = $deltaService->compute($finding?->result_value, $previous, $test->delta_deviation);
+
                     $testsList[] = [
                         'paramId' => $param->id,
                         'sampleId' => $sample->id,
                         'name' => $param->name,
                         'finding' => $finding ? $finding->result_value : '',
                         'unit' => $param->unit,
-                        'refRange' => $param->reference_range,
+                        'refRange' => $displayRange,
+                        'refRangeId' => $rangeId,
+                        'normalLow' => $finding?->normal_low ?? $range?->normal_low,
+                        'normalHigh' => $finding?->normal_high ?? $range?->normal_high,
+                        'criticalLow' => $finding?->critical_low ?? $range?->critical_low,
+                        'criticalHigh' => $finding?->critical_high ?? $range?->critical_high,
+                        'resultType' => $test->result_type ?? 'numeric',
+                        'decimalPrecision' => $test->decimal_precision,
+                        'showFlag' => $test->show_flag ?? true,
                         'isHeader' => $param->is_header,
-                        'flag' => $finding ? $finding->flag : null
+                        'flag' => $flag ?: null,
+                        'abnormal' => $finding?->abnormal ?? null,
+                        'deltaDeviation' => $computed['deviation'],
+                        'deltaSignificant' => $computed['is_significant'],
+                        'deltaPrevious' => $computed['previous'],
                     ];
                 }
                 
@@ -240,22 +285,165 @@ class PatientDataController extends Controller
         }
     }
 
-    public function dashboardData()
+    private function extractAgeYears(?string $age): ?int
     {
-        return [
-            'testCount' => [
-                ['name' => 'HEMATOLOGY', 'val' => \App\Models\Test::whereHas('department', function($q) { $q->where('name', 'HAEMATOLOGY'); })->count(), 'trend' => '0'],
-                ['name' => 'BIOCHEMISTRY', 'val' => \App\Models\Test::whereHas('department', function($q) { $q->where('name', 'BIOCHEMISTRY'); })->count(), 'trend' => '0'],
-                ['name' => 'SEROLOGY', 'val' => \App\Models\Test::whereHas('department', function($q) { $q->where('name', 'SEROLOGY'); })->count(), 'trend' => '0'],
+        if (!$age) return null;
+        preg_match('/(\d+(?:\.\d+)?)/', $age, $m);
+        $value = (float) ($m[1] ?? 0);
+        $type = strtoupper(substr(trim(preg_replace('/\d/', '', $age)), 0, 1));
+        return match ($type) {
+            'D' => (int) ($value / 365),
+            'M' => (int) ($value / 12),
+            default => (int) $value,
+        };
+    }
+
+    public function dashboardData(?string $period = 'today')
+    {
+        $period = in_array($period, ['today', 'week', 'month', 'all']) ? $period : 'today';
+
+        $since = match ($period) {
+            'today' => now()->startOfDay(),
+            'week'  => now()->startOfWeek(),
+            'month' => now()->startOfMonth(),
+            default => null,
+        };
+
+        // Real test counts per department (all time — counts the menu, not period).
+        $testCount = [];
+        foreach (['HAEMATOLOGY', 'BIOCHEMISTRY', 'SEROLOGY', 'IMMUNOLOGY'] as $dept) {
+            $count = \App\Models\Test::whereHas('department', fn ($q) => $q->where('name', $dept))->count();
+            $withResults = \App\Models\Test::whereHas('department', fn ($q) => $q->where('name', $dept))
+                ->whereHas('parameters.findings')
+                ->count();
+            $testCount[] = [
+                'name' => $dept,
+                'val'  => $count,
+                'trend' => $count > 0 ? (int) round($withResults / $count * 100) . '%' : '0%',
+            ];
+        }
+
+        // Real lifecycle counts for the selected period, split by patient source.
+        $seriesData = fn (string $from) => [
+            \App\Models\LabOrder::where('patient_from', $from)->when($since, fn ($q) => $q->where('bill_date', '>=', $since))->count(),
+            \App\Models\Sample::whereHas('labOrder', fn ($q) => $q->where('patient_from', $from))->where('status', 'Collected')->when($since, fn ($q) => $q->where('updated_at', '>=', $since))->count(),
+            \App\Models\Sample::whereHas('labOrder', fn ($q) => $q->where('patient_from', $from))->whereIn('status', ['Finding Entered', 'Verified', 'Dispatched'])->when($since, fn ($q) => $q->where('updated_at', '>=', $since))->count(),
+            \App\Models\Sample::whereHas('labOrder', fn ($q) => $q->where('patient_from', $from))->where('status', 'Pending')->count(),
+        ];
+
+        $chartData = [
+            'categories' => ['Billed', 'Collected', 'Completed', 'Pending'],
+            'series' => [
+                ['name' => 'OP', 'data' => $seriesData('OP')],
+                ['name' => 'IP', 'data' => $seriesData('IP')],
+                ['name' => 'ER', 'data' => $seriesData('ER')],
             ],
-            'chartData' => [
-                'categories' => ['Billed', 'Collected', 'Completed', 'Pending'],
-                'series' => [
-                    ['name' => 'OP', 'data' => [\App\Models\LabOrder::where('patient_from', 'OP')->count(), \App\Models\Sample::where('status', 'Collected')->count(), \App\Models\Finding::count(), 0]],
-                    ['name' => 'IP', 'data' => [\App\Models\LabOrder::where('patient_from', 'IP')->count(), 0, 0, 0]],
-                    ['name' => 'ER', 'data' => [0, 0, 0, 0]],
-                ]
-            ]
+        ];
+
+        // Bill chart — real revenue vs bills for the period.
+        $billChart = [
+            'categories' => ['Bills', 'Revenue (x1000)', 'Unpaid'],
+            'series' => [
+                ['name' => 'Bills', 'data' => [
+                    \App\Models\LabOrder::when($since, fn ($q) => $q->where('bill_date', '>=', $since))->count(),
+                    (float) \App\Models\LabOrder::where('payment_status', 'Paid')->when($since, fn ($q) => $q->where('bill_date', '>=', $since))->sum('paid_amount') / 1000,
+                    \App\Models\LabOrder::whereNotIn('payment_status', ['Paid', 'Refunded'])->when($since, fn ($q) => $q->where('bill_date', '>=', $since))->count(),
+                ]],
+            ],
+        ];
+
+        // Real TAT: avg hours from collection → verification for the period.
+        $tat = \App\Models\Sample::with('verifications')
+            ->whereNotNull('collected_at')
+            ->whereHas('verifications')
+            ->when($since, fn ($q) => $q->whereHas('verifications', fn ($v) => $v->where('verified_at', '>=', $since)))
+            ->get()
+            ->map(function ($s) {
+                $v = $s->verifications->sortByDesc('verified_at')->first();
+                return $v ? max(0, $v->verified_at->diffInMinutes($s->collected_at) / 60) : null;
+            })
+            ->filter()
+            ->pipe(fn ($c) => $c->isEmpty() ? null : round($c->avg(), 1));
+
+        // Real analyzer-ish status: how many tests are sitting at each stage.
+        $analyzerStatus = [
+            ['name' => 'Pending Collection', 'val' => \App\Models\Sample::where('status', 'Pending')->count(), 'tone' => 'warning'],
+            ['name' => 'In Progress', 'val' => \App\Models\Sample::whereIn('status', ['Collected', 'Finding Entered'])->count(), 'tone' => 'info'],
+            ['name' => 'Verified', 'val' => \App\Models\Sample::where('status', 'Verified')->count(), 'tone' => 'success'],
+            ['name' => 'Dispatched', 'val' => \App\Models\Sample::where('status', 'Dispatched')->count(), 'tone' => 'accent'],
+        ];
+
+        return [
+            'period'       => $period,
+            'testCount'    => $testCount,
+            'chartData'    => $chartData,
+            'billChart'    => $billChart,
+            'tatHours'     => $tat,
+            'analyzerStatus' => $analyzerStatus,
+        ];
+    }
+
+    /**
+     * Wall-screen (TV display) queue data: orders split by pipeline stage.
+     * Used both for the initial page render and the auto-refresh JSON endpoint.
+     */
+    public function displayScreenData()
+    {
+        // Orders billed within the last 24h are still live; completed ones stay
+        // visible briefly so staff can see what just rolled off the line.
+        $orders = LabOrder::with(['patient', 'samples.test'])
+            ->where('bill_date', '>=', now()->subDay()->startOfDay())
+            ->orderBy('bill_date', 'desc')
+            ->get();
+
+        $awaiting = [];
+        $processing = [];
+        $completed = [];
+
+        foreach ($orders as $o) {
+            $tests = $o->samples
+                ->map(fn ($s) => $s->test->name ?? 'Unknown')
+                ->unique()
+                ->values()
+                ->take(4)
+                ->all();
+
+            $total = $o->samples->count();
+            $pending = $o->samples->where('status', 'Pending')->count();
+            $verified = $o->samples->whereIn('status', ['Verified', 'Dispatched'])->count();
+
+            $row = [
+                'labNo'     => $o->lab_no,
+                'uhid'      => $o->patient->uhid ?? '',
+                'name'      => $o->patient->name ?? '',
+                'age'       => $o->patient->age ?? '',
+                'gender'    => $o->patient->gender ?? '',
+                'tests'     => $tests,
+                'testCount' => $total,
+                'time'      => $o->bill_date ? $o->bill_date->format('H:i') : '',
+            ];
+
+            if ($total > 0 && $verified === $total) {
+                $completed[] = $row;
+            } elseif ($pending === $total) {
+                $awaiting[] = $row;
+            } else {
+                $processing[] = $row;
+            }
+        }
+
+        return [
+            // Orders come in bill_date desc, so the head of each list is the
+            // most recent — exactly what a wall display should highlight.
+            'awaiting'    => array_slice($awaiting, 0, 12),
+            'processing'  => array_slice($processing, 0, 12),
+            'completed'   => array_slice($completed, 0, 8),
+            'counts'      => [
+                'awaiting'   => count($awaiting),
+                'processing' => count($processing),
+                'completed'  => count($completed),
+            ],
+            'updatedAt'   => now()->format('H:i:s'),
         ];
     }
 

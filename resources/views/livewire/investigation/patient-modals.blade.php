@@ -106,8 +106,11 @@
 
     {{-- Modal Card --}}
     <div class="relative z-10 bg-base-100 rounded-2xl shadow-2xl w-full max-w-5xl border border-base-200
-                animate-fade-in flex flex-col"
-         style="max-height: 90vh;">
+                animate-fade-in flex flex-col transition-all duration-200"
+         x-ref="labModalCard" style="max-height: 90vh;">
+        <style>
+            .lis-fullscreen { max-width: none !important; max-height: none !important; border-radius: 0 !important; height: 100vh; }
+        </style>
 
         {{-- ── Top Toolbar (matches screenshots) ── --}}
         <div class="flex items-center justify-between px-4 py-3 border-b border-base-200 bg-base-50 shrink-0">
@@ -133,6 +136,7 @@
                         <rect x="1" y="4" width="4" height="16"/><rect x="7" y="4" width="2" height="16"/><rect x="11" y="4" width="4" height="16"/><rect x="17" y="4" width="2" height="16"/><rect x="21" y="4" width="2" height="16"/>
                     </svg>
                     <input type="text" placeholder="Enter Lab ID / Scan Barcode"
+                           @keydown.enter="$wire.openLabModal($event.target.value.trim(), 'sample-collection'); $event.target.value = ''"
                            class="input input-sm input-bordered pl-8 w-60 text-xs font-semibold rounded-lg h-8 border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
                 </div>
             </div>
@@ -149,6 +153,7 @@
                     @php
                         $allVerified = !empty($verificationData['testGroups']) &&
                                       collect($verificationData['testGroups'])->every(fn($g) => ($g['status'] ?? '') === 'Verified');
+                        $anyHold = collect($verificationData['testGroups'] ?? [])->contains(fn($g) => ($g['status'] ?? '') === 'Hold');
                     @endphp
 
                     @if(!$allVerified)
@@ -167,19 +172,30 @@
                         Preview
                     </button>
 
+                    <button wire:click="openPortalReport" wire:loading.attr="disabled" class="btn btn-sm btn-success/90 text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm px-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span wire:loading.remove wire:target="openPortalReport">Portal</span>
+                        <span wire:loading wire:target="openPortalReport" class="loading loading-spinner loading-xs"></span>
+                    </button>
+
                     @if(!$allVerified)
-                    <button class="btn btn-sm btn-error text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm px-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                        Hold
+                    <button wire:click="holdVerification" class="btn btn-sm {{ $anyHold ? 'btn-success' : 'btn-error' }} text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm px-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">@if($anyHold)<polyline points="20 6 9 17 4 12"/>@else<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>@endif</svg>
+                        {{ $anyHold ? 'Release' : 'Hold' }}
                     </button>
                     @endif
                 @endif
                 @if($activeLabTab === 'dispatch')
                     <button wire:click="dispatchSelected" class="btn btn-sm bg-[#f05216] hover:bg-[#d84a14] border-none text-white text-xs font-bold h-8 min-h-8 px-4 shadow-sm">Dispatch</button>
+                    <button wire:click="openPortalReport" wire:loading.attr="disabled" class="btn btn-sm btn-success/90 text-white text-xs font-bold h-8 min-h-8 gap-1 shadow-sm px-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span wire:loading.remove wire:target="openPortalReport">Portal</span>
+                        <span wire:loading wire:target="openPortalReport" class="loading loading-spinner loading-xs"></span>
+                    </button>
                 @endif
 
-                <button class="btn btn-sm btn-circle btn-ghost text-base-content/40 hover:text-base-content hover:bg-base-200 ml-1"
-                        title="Fullscreen">
+                <button @click="lisToggleFullscreen($refs.labModalCard)" class="btn btn-sm btn-circle btn-ghost text-base-content/40 hover:text-base-content hover:bg-base-200 ml-1"
+                        title="Toggle fullscreen">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
                     </svg>
@@ -250,13 +266,13 @@
                     {{-- Action buttons on the right --}}
                     @if($activeLabTab === 'sample-collection')
                     <div class="ml-auto flex gap-2">
-                        <button class="btn btn-sm btn-primary btn-outline h-8 min-h-8 text-xs font-bold gap-1">
+                        <button @click="$wire.openLabModal($wire.labNo, 'findings-entry')" class="btn btn-sm btn-primary btn-outline h-8 min-h-8 text-xs font-bold gap-1">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                             Edit
                         </button>
-                        <button class="btn btn-sm btn-primary h-8 min-h-8 text-xs font-bold gap-1">
+                        <button @click="window.previewReportActionWithData($wire, 'preview')" class="btn btn-sm btn-primary h-8 min-h-8 text-xs font-bold gap-1">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                            Upload Files
+                            Preview
                         </button>
                     </div>
                     @endif
@@ -276,12 +292,22 @@
 
                 {{-- ══════════════════ SAMPLE COLLECTION ══════════════════ --}}
                 @if($activeLabTab === 'sample-collection')
+                    @php
+                        // Client-driven search filter over the pending/complete groups.
+                        $scQuery = trim($this->searchTest ?? '');
+                        $scPending = $scQuery === ''
+                            ? ($sampleCollectionData['pending'] ?? [])
+                            : array_filter($sampleCollectionData['pending'] ?? [], fn($g) => mb_stripos(($g['testNames'] ?? '') . ' ' . ($g['department'] ?? ''), $scQuery) !== false);
+                        $scComplete = $scQuery === ''
+                            ? ($sampleCollectionData['complete'] ?? [])
+                            : array_filter($sampleCollectionData['complete'] ?? [], fn($g) => mb_stripos(($g['testNames'] ?? '') . ' ' . ($g['department'] ?? ''), $scQuery) !== false);
+                    @endphp
                     <div class="p-4 space-y-4">
                         {{-- Toolbar: Search and Barcode --}}
                         <div class="flex items-center gap-3">
                             <div class="relative w-[280px]">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-base-content/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                <input type="text" placeholder="Search for Test" class="input input-sm input-bordered pl-8 w-full text-xs font-semibold rounded-lg h-8 border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
+                                <input type="text" wire:model.live="searchTest" placeholder="Search for Test" class="input input-sm input-bordered pl-8 w-full text-xs font-semibold rounded-lg h-8 border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" />
                             </div>
                             
                             @if(count($selectedPendingGroups) > 0)
@@ -291,7 +317,7 @@
                                 </button>
                             @endif
                             @if(!empty($sampleCollectionData['complete']) || !empty($sampleCollectionData['pending']))
-                                <button onclick="printWorklistAction('{{ $labNo ?? '' }}', '{{ date('Y-m-d') }}')" class="btn btn-sm btn-outline border-base-300 h-8 min-h-8 text-[11px] font-bold gap-1.5 rounded-lg shadow-sm ml-auto">
+                                <button onclick="printWorklistAction('{{ $labNo ?? '' }}', '{{ date('Y-m-d') }}', {{ Illuminate\Support\Js::from($sampleCollectionData) }})" class="btn btn-sm btn-outline border-base-300 h-8 min-h-8 text-[11px] font-bold gap-1.5 rounded-lg shadow-sm ml-auto">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                     Worklist
                                 </button>
@@ -299,7 +325,7 @@
                         </div>
 
                         {{-- Pending Section --}}
-                        @if(!empty($sampleCollectionData['pending']))
+                        @if(!empty($scPending))
                         <div class="border border-warning/20 rounded-xl overflow-hidden shadow-sm">
                             <div class="bg-warning/10 px-4 py-2.5 flex items-center gap-2 border-b border-warning/20 text-warning-content">
                                 <div class="w-1 h-3.5 bg-warning rounded-full"></div>
@@ -316,7 +342,7 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-base-200/60">
-                                    @foreach($sampleCollectionData['pending'] as $index => $group)
+                                    @foreach($scPending as $index => $group)
                                     <tr class="hover:bg-warning/5 transition-colors group/row" x-data="{ expanded: false }">
                                         <td class="px-3 py-2 text-center align-top">
                                             <input type="checkbox" wire:model.live="selectedPendingGroups" value="{{ $index }}" class="checkbox checkbox-xs rounded-sm checkbox-warning mt-1" />
@@ -369,7 +395,7 @@
                         @endif
 
                         {{-- Complete Section --}}
-                        @if(!empty($sampleCollectionData['complete']))
+                        @if(!empty($scComplete))
                         <div class="border border-[#bbf2e7] rounded-xl overflow-hidden shadow-sm">
                             <div class="bg-[#e6fbf7] px-4 py-2.5 flex items-center gap-2 border-b border-[#bbf2e7]">
                                 <div class="w-1 h-3.5 bg-[#00bda6] rounded-full"></div>
@@ -390,7 +416,7 @@
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-base-200/60">
-                                    @foreach($sampleCollectionData['complete'] as $index => $group)
+                                    @foreach($scComplete as $index => $group)
                                     <tr class="hover:bg-[#f3fdfb]/50 transition-colors group/row" x-data="{ expanded: true }">
                                         <td class="px-3 py-2 text-center align-top cursor-pointer" wire:click="unmarkMultipleAsCollected([{{ collect($group['tests'])->pluck('id')->join(',') }}])">
                                             <div class="w-3.5 h-3.5 mx-auto rounded-sm mt-1 bg-[#00bda6] flex items-center justify-center hover:bg-warning transition-colors group">
@@ -447,7 +473,7 @@
                         </div>
                         @endif
                         
-                        @if(empty($sampleCollectionData['pending']) && empty($sampleCollectionData['complete']))
+                        @if(empty($scPending) && empty($scComplete))
                         <div class="flex flex-col items-center justify-center py-16 text-base-content/40 border border-base-200/50 rounded-xl bg-base-50/50">
                             <div class="w-12 h-12 bg-base-200 rounded-full flex items-center justify-center mb-3">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-base-content/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
@@ -487,9 +513,10 @@
                                         <th class="w-8 px-3 py-2"><input type="checkbox" class="checkbox checkbox-xs checkbox-primary" /></th>
                                         <th class="px-3 py-2 text-left font-bold">Test Name</th>
                                         <th class="px-3 py-2 text-left font-bold w-48">Findings</th>
-                                        <th class="px-3 py-2 text-left font-bold w-24">Unit</th>
+                                        <th class="px-3 py-2 text-left font-bold w-20">Unit</th>
                                         <th class="px-3 py-2 text-left font-bold w-32">Ref. Range</th>
-                                        <th class="px-3 py-2 text-left font-bold w-24">Status</th>
+                                        <th class="px-3 py-2 text-left font-bold w-24 text-center">Flag</th>
+                                        <th class="px-3 py-2 text-left font-bold w-24 text-right">Δ Previous</th>
                                         <th class="px-3 py-2 text-left font-bold w-20">Action</th>
                                     </tr>
                                 </thead>
@@ -497,7 +524,7 @@
                                     @foreach($group['tests'] as $tIndex => $test)
                                         @if(!empty($test['isHeader']))
                                         <tr class="bg-base-50">
-                                            <td colspan="7" class="px-4 py-2 text-xs font-bold text-base-content/60 uppercase tracking-wide">
+                                            <td colspan="8" class="px-4 py-2 text-xs font-bold text-base-content/60 uppercase tracking-wide">
                                                 {{ $test['name'] }}
                                             </td>
                                         </tr>
@@ -506,12 +533,52 @@
                                             <td class="px-3 py-2"><input type="checkbox" class="checkbox checkbox-xs checkbox-primary" /></td>
                                             <td class="px-3 py-2 font-semibold text-base-content/80 pl-6">{{ $test['name'] }}</td>
                                             <td class="px-3 py-2">
-                                                <input type="text" wire:model="findingsEntryData.testGroups.{{ $loop->parent->index }}.tests.{{ $tIndex }}.finding"
-                                                       class="input input-xs input-bordered w-full text-xs font-semibold rounded-lg h-7 border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all bg-base-50" />
+                                                <div class="flex items-center gap-1.5">
+                                                    <input type="text" wire:model="findingsEntryData.testGroups.{{ $loop->parent->index }}.tests.{{ $tIndex }}.finding"
+                                                           class="input input-xs input-bordered w-full text-xs font-semibold rounded-lg h-7 border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all bg-base-50" />
+                                                    @if(!empty($test['flag']) && !empty($test['showFlag']))
+                                                        @php
+                                                            $flagClass = match($test['flag']) {
+                                                                'High', 'Critical High' => 'bg-error text-white',
+                                                                'Low', 'Critical Low' => 'bg-warning text-warning-content',
+                                                                default => 'bg-success text-white',
+                                                            };
+                                                        @endphp
+                                                        <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black {{ $flagClass }}" title="Flag">{{ $test['flag'] }}</span>
+                                                    @endif
+                                                </div>
                                             </td>
                                             <td class="px-3 py-2 text-base-content/60 font-semibold">{{ $test['unit'] ?? '' }}</td>
                                             <td class="px-3 py-2 text-base-content/60 font-semibold">{{ $test['refRange'] ?? '' }}</td>
-                                            <td class="px-3 py-2"></td>
+                                            <td class="px-3 py-2 text-center">
+                                                @if(!empty($test['flag']) && !empty($test['showFlag']))
+                                                    <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider {{ in_array($test['flag'], ['High','Critical High']) ? 'text-error' : (in_array($test['flag'], ['Low','Critical Low']) ? 'text-warning' : 'text-success') }}">
+                                                        @if(in_array($test['flag'], ['High','Critical High','Low','Critical Low']))
+                                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                                        @endif
+                                                        {{ $test['flag'] }}
+                                                    </span>
+                                                @else
+                                                    <span class="text-base-content/20">—</span>
+                                                @endif
+                                            </td>
+                                            <td class="px-3 py-2 text-right">
+                                                @if(!empty($test['deltaPrevious']))
+                                                    <div class="flex flex-col items-end gap-0.5">
+                                                        <span class="text-[10px] font-black {{ !empty($test['deltaSignificant']) ? 'text-error' : 'text-base-content/40' }}">
+                                                            @if($test['deltaDeviation'] !== null && $test['deltaDeviation'] !== '')
+                                                                {{ $test['deltaDeviation'] > 0 ? '+' : '' }}{{ $test['deltaDeviation'] }}%
+                                                                @if(!empty($test['deltaSignificant'])) <span class="badge badge-error badge-xs ml-0.5">Δ</span> @endif
+                                                            @else
+                                                                <span class="text-base-content/25">n/a</span>
+                                                            @endif
+                                                        </span>
+                                                        <span class="text-[9px] text-base-content/30 font-semibold">prev {{ $test['deltaPrevious']['result_value'] ?? '' }} ({{ ($test['deltaPrevious']['bill_date'] ?? '—') }})</span>
+                                                    </div>
+                                                @else
+                                                    <span class="text-base-content/20">—</span>
+                                                @endif
+                                            </td>
                                             <td class="px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <div class="flex items-center gap-1">
                                                     <button class="btn btn-xs btn-circle btn-ghost text-base-content/40 hover:text-primary">
@@ -721,19 +788,74 @@
 </div>
 @endif
 
+@php
+    // Self-hosted Poppins faces (400/600/700) for the print windows, so they
+    // match the app font. Resolved from the built manifest; degrades to '' in
+    // dev mode so the windows fall back to Arial instead of breaking.
+    $lisPrintFontFaces = '';
+    $lisPrintFaces = [];
+    foreach ([400, 600, 700] as $lisPrintWeight) {
+        try {
+            $lisPrintUrl = \Illuminate\Support\Facades\Vite::asset('resources/fonts/poppins/poppins-v24-latin-' . $lisPrintWeight . '.woff2');
+            $lisPrintFaces[] = '@font-face{font-family:"Poppins";font-weight:' . $lisPrintWeight . ';src:url("' . $lisPrintUrl . '") format("woff2")}';
+        } catch (\Throwable $e) {}
+    }
+    // Devanagari subset so Nepali patient names print in Poppins too.
+    try {
+        $lisDevUrl = \Illuminate\Support\Facades\Vite::asset('resources/fonts/poppins/poppins-v24-devanagari-400.woff2');
+        $lisPrintFaces[] = '@font-face{font-family:"Poppins";font-weight:400;unicode-range:U+0900-097F,U+200C-200D,U+20B9;src:url("' . $lisDevUrl . '") format("woff2")}';
+    } catch (\Throwable $e) {}
+    if (!empty($lisPrintFaces)) {
+        $lisPrintFontFaces = '<style>' . implode('', $lisPrintFaces) . '</style>';
+    }
+
+    // Shared LIS brand block for every print window — rendered from the SAME
+    // partial the Blade PDFs (lab report, billing) use, so every printed
+    // document carries identical branding. Never edit the text here.
+    $lisPrintBrandHeader = '';
+    try {
+        $lisPrintBrandHeader = trim(view('pdf.partials.brand-header')->render());
+    } catch (\Throwable $e) {}
+@endphp
+
 @script
 <script>
+    const LIS_PRINT_FONT_FACES = {!! json_encode($lisPrintFontFaces ?? '') !!};
+    const LIS_PRINT_BRAND_HEADER = {!! json_encode($lisPrintBrandHeader ?? '') !!};
+
+    const lisEscapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    window.lisToggleFullscreen = function(el) {
+        if (!el) return;
+        if (document.fullscreenElement) {
+            el.classList.remove('lis-fullscreen');
+            document.exitFullscreen();
+        } else if (el.requestFullscreen) {
+            el.classList.add('lis-fullscreen');
+            el.requestFullscreen();
+        }
+    };
+
+    // When the lab modal goes fullscreen it should fill the whole screen
+    // instead of keeping its 5xl / 90vh constraints.
+    document.addEventListener('fullscreenchange', () => {
+        document.querySelectorAll('.lis-fullscreen').forEach((el) => {
+            if (!document.fullscreenElement) el.classList.remove('lis-fullscreen');
+        });
+    });
+
     window.printBarcodeAction = function(labNo, name, age, gender) {
         let printWindow = window.open('', '_blank', 'width=400,height=300');
         let dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         printWindow.document.write(`
             <html><head><title>Print Barcode</title>
+            ${LIS_PRINT_FONT_FACES}
             <style>
                 @media print { 
                     @page { margin: 0; size: 50mm 25mm; } 
                     body { margin: 0; padding: 2mm; width: 46mm; height: 21mm; box-sizing: border-box; }
                 }
-                body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; text-align: left; background: #fff; color: #000; display: flex; flex-direction: column; justify-content: space-between; }
+                body { font-family: 'Poppins', Arial, sans-serif; text-align: left; background: #fff; color: #000; display: flex; flex-direction: column; justify-content: space-between; }
                 .top-row { display: flex; justify-content: space-between; font-size: 8px; font-weight: bold; margin-bottom: 2px; }
                 .name { font-size: 9px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32mm; }
                 .age-gender { font-size: 8px; font-weight: bold; }
@@ -764,7 +886,7 @@
 
     window.previewReportActionWithData = async function($wire, mode) {
         let printWindow = window.open('', '_blank', 'width=850,height=900');
-        printWindow.document.write('<html><head><title>Loading Report...</title><style>body { font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; font-size: 20px; color: #555; }</style></head><body>Generating Document...</body></html>');
+        printWindow.document.write('<html><head><title>Loading Report...</title><style>body { font-family: \'Poppins\', Arial, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; font-size: 20px; color: #555; }</style></head><body>Generating Document...</body></html>');
         printWindow.document.close();
 
         let data = await $wire.generateReportData();
@@ -776,8 +898,8 @@
         let watermark = mode === 'preview' ? '<div class="watermark">PREVIEW</div>' : '';
         let headerHtml = (mode === 'print_header' || mode === 'preview') ? `
             <div class="header">
-                <h2>MIDAS DIAGNOSTICS CENTER</h2>
-                <p>Kathmandu, Nepal | Phone: 9800000000 | Email: lab@midas.com</p>
+                ${LIS_PRINT_BRAND_HEADER}
+                <div style="text-align:center;font-weight:bold;text-transform:uppercase;letter-spacing:2px;font-size:15px;margin:10px 0 16px;">Laboratory Investigation Report</div>
                 <div class="barcode-hdr">*${data.labNo}*</div>
             </div>
         ` : '<div style="height: 120px;"></div>';
@@ -785,13 +907,12 @@
         printWindow.document.open();
         printWindow.document.write(`
             <html><head><title>Report Preview - ${data.labNo}</title>
+            ${LIS_PRINT_FONT_FACES}
             <link href="https://fonts.googleapis.com/css2?family=Libre+Barcode+128&display=swap" rel="stylesheet">
             <style>
-                body { font-family: 'Arial', sans-serif; padding: 40px; margin: 0; color: #111; }
+                body { font-family: 'Poppins', Arial, sans-serif; padding: 40px; margin: 0; color: #111; }
                 .watermark { position: fixed; top: 35%; left: 15%; font-size: 150px; font-weight: bold; color: rgba(200,200,200,0.25); transform: rotate(-45deg); z-index: -1; pointer-events: none; }
-                .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; position: relative; }
-                .header h2 { margin: 0; font-size: 24px; color: #f05216; }
-                .header p { margin: 5px 0 0; font-size: 12px; color: #555; }
+                .header { text-align: center; margin-bottom: 20px; position: relative; }
                 .barcode-hdr { position: absolute; top: 0; right: 0; font-family: 'Libre Barcode 128', monospace; font-size: 36px; line-height: 1; }
                 .patient-info { display: flex; justify-content: space-between; margin-bottom: 30px; border-bottom: 1px dotted #ccc; padding-bottom: 15px; font-size: 13px; }
                 .results-title { text-align: center; font-size: 15px; font-weight: bold; margin-bottom: 15px; text-decoration: underline; text-transform: uppercase; }
@@ -802,7 +923,6 @@
                 .sig-box { text-align: center; border-top: 1px dotted #000; padding-top: 5px; width: 220px; word-wrap: break-word; }
                 @media print { 
                     .watermark { color: rgba(200,200,200,0.25) !important; -webkit-print-color-adjust: exact; color-adjust: exact; }
-                    .header h2 { color: #f05216 !important; -webkit-print-color-adjust: exact; }
                     .results-table th { background-color: #f8f9fa !important; -webkit-print-color-adjust: exact; }
                 }
             </style>
@@ -845,17 +965,53 @@
         window.printBarcodeAction(params.labNo, params.name, params.age, params.gender);
     });
 
-    window.printWorklistAction = function(labNo, date) {
+    // Portal report viewer: the base64 PDF arrives via a JS event (kept out of
+    // Livewire state so it is not re-sent on every commit). Re-applies after
+    // any Livewire commit/navigation morph that might reset the object.
+    window.__portalPdf = null;
+    window.applyPortalPdf = function() {
+        const obj = document.getElementById('portal-pdf-viewer');
+        if (obj && window.__portalPdf) obj.data = 'data:application/pdf;base64,' + window.__portalPdf;
+    };
+    Livewire.on('portal-report-pdf', ({ pdf }) => {
+        window.__portalPdf = pdf || null;
+        // Retry a few times: the modal's <object> may not be in the DOM yet
+        // when the event fires (Livewire applies effects after the morph).
+        [50, 200, 600].forEach(ms => setTimeout(window.applyPortalPdf, ms));
+    });
+    Livewire.on('portal-report-clear', () => { window.__portalPdf = null; });
+    Livewire.hook('commit', ({ succeed }) => succeed(() => setTimeout(window.applyPortalPdf, 60)));
+    document.addEventListener('livewire:navigated', () => setTimeout(window.applyPortalPdf, 100));
+
+    window.printWorklistAction = function(labNo, date, groupsData) {
         let printWindow = window.open('', '_blank', 'width=800,height=600');
         let timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+        // Build rows from the REAL sample-collection data the modal already holds.
+        let data = groupsData || {};
+        let groups = [
+            ...(data.pending || []).map((g) => ({ ...g, status: 'Pending' })),
+            ...(data.complete || []).map((g) => ({ ...g, status: 'Collected' })),
+        ];
+        let bodyRows = groups.map((g, i) => {
+            let tests = (g.tests && g.tests.length) ? g.tests : [{ testName: g.testNames }];
+            return tests.map((t) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${lisEscapeHtml(t.testName || g.testNames)}</strong>${g.department ? '<br><span style="font-size: 11px; color: #6c757d;">' + lisEscapeHtml(g.department) + '</span>' : ''}</td>
+                    <td>${lisEscapeHtml(g.specimen || '—')}</td>
+                    <td><span class="status-badge ${g.status === 'Collected' ? 'collected' : ''}">${g.status}</span></td>
+                    <td>${lisEscapeHtml(g.remarks || '')}</td>
+                </tr>`);
+        }).flat().join('\n') || '<tr><td colspan="5" style="text-align:center;color:#6c757d;">No samples found for this order.</td></tr>';
+
         printWindow.document.write(`
             <html><head><title>Worklist - ${labNo}</title>
+            ${LIS_PRINT_FONT_FACES}
             <style>
                 @media print { @page { margin: 15mm; size: A4 portrait; } }
-                body { font-family: 'Open Sans', Arial, sans-serif; color: #333; margin: 0; padding: 20px; font-size: 13px; }
-                .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #2c3e50; padding-bottom: 15px; }
-                .lab-title { font-size: 24px; font-weight: 800; color: #2c3e50; margin: 0; letter-spacing: 1px; }
-                .lab-sub { font-size: 12px; color: #7f8c8d; margin-top: 5px; }
+                body { font-family: 'Poppins', Arial, sans-serif; color: #333; margin: 0; padding: 20px; font-size: 13px; }
+                .header { text-align: center; margin-bottom: 20px; }
                 .doc-title { font-size: 16px; font-weight: bold; background: #f1f2f6; display: inline-block; padding: 5px 15px; border-radius: 4px; border: 1px solid #dfe4ea; margin-top: 15px; }
                 .meta { display: flex; justify-content: space-between; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; }
                 .meta-col { display: flex; flex-direction: column; gap: 5px; }
@@ -865,14 +1021,14 @@
                 th { background-color: #f8f9fa; color: #495057; font-weight: bold; text-transform: uppercase; font-size: 11px; padding: 12px; text-align: left; border-bottom: 2px solid #dee2e6; letter-spacing: 0.5px; }
                 td { padding: 12px; border-bottom: 1px solid #e9ecef; color: #212529; vertical-align: top; }
                 tr:nth-child(even) { background-color: #fbfbfc; }
-                .status-badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: bold; text-transform: uppercase; background: #e0f2f1; color: #00897b; border: 1px solid #b2dfdb; }
+                .status-badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: bold; text-transform: uppercase; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+                .status-badge.collected { background: #e0f2f1; color: #00897b; border: 1px solid #b2dfdb; }
                 .footer { margin-top: 40px; font-size: 10px; color: #adb5bd; text-align: center; border-top: 1px solid #e9ecef; padding-top: 10px; }
             </style>
             </head><body>
                 <div class="header">
-                    <h1 class="lab-title">MODERN DIAGNOSTICS CENTER</h1>
-                    <div class="lab-sub">123 Health Avenue, Medical District • Ph: +1 (555) 123-4567 • www.medicalcenter.com</div>
-                    <div class="doc-title">SAMPLE WORKLIST REPORT</div>
+                    ${LIS_PRINT_BRAND_HEADER}
+                    <div class="doc-title">Sample Worklist Report</div>
                 </div>
                 
                 <div class="meta">
@@ -893,35 +1049,15 @@
                 <table>
                     <thead>
                         <tr>
-                            <th width="5%">#</th>
-                            <th width="40%">Test / Investigation Name</th>
-                            <th width="25%">Specimen Type</th>
+                            <th width="6%">#</th>
+                            <th width="36%">Test / Investigation Name</th>
+                            <th width="18%">Specimen Type</th>
                             <th width="15%">Collection Status</th>
-                            <th width="15%">Remarks</th>
+                            <th width="25%">Remarks</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td>1</td>
-                            <td><strong>Complete Blood Count (CBC)</strong><br><span style="font-size: 11px; color: #6c757d;">Haematology</span></td>
-                            <td>EDTA Blood</td>
-                            <td><span class="status-badge">Collected</span></td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td>2</td>
-                            <td><strong>Liver Function Test (LFT)</strong><br><span style="font-size: 11px; color: #6c757d;">Biochemistry</span></td>
-                            <td>Serum</td>
-                            <td><span class="status-badge">Collected</span></td>
-                            <td>Fasting sample</td>
-                        </tr>
-                        <tr>
-                            <td>3</td>
-                            <td><strong>Routine Urine Examination</strong><br><span style="font-size: 11px; color: #6c757d;">Clinical Pathology</span></td>
-                            <td>Urine</td>
-                            <td><span class="status-badge">Collected</span></td>
-                            <td></td>
-                        </tr>
+                        ${bodyRows}
                     </tbody>
                 </table>
                 
@@ -935,8 +1071,57 @@
             </body></html>
         `);
         printWindow.document.close();
+        printWindow.focus();
     };
 </script>
 @endscript
+
+{{-- Portal Report Viewer (fetched from the public lab-reports API) --}}
+@if($showPortalReportModal)
+<div class="fixed inset-0 z-[210] flex items-center justify-center p-4"
+     x-data
+     @keydown.escape.window="$wire.closePortalReport()">
+
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" wire:click="closePortalReport"></div>
+
+    <div class="relative z-10 bg-base-100 rounded-2xl shadow-2xl w-full max-w-5xl border border-base-200 animate-fade-in overflow-hidden flex flex-col" style="height: 90vh;">
+        <div class="flex items-center justify-between px-5 py-3 border-b border-base-200 bg-base-50 shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="p-1.5 bg-success/10 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-base-content">Patient Portal Report</h3>
+                    <p class="text-[11px] font-semibold text-base-content/50">
+                        {{ $portalReport['lab_no'] ?? $labNo }}@if(!empty($portalReport['name'])) · {{ $portalReport['name'] }}@endif
+                        @if(!empty($portalReport['published_at'])) · published {{ $portalReport['published_at'] }}@endif
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                @if(!empty($portalReport['public_url']))
+                    <a href="{{ $portalReport['public_url'] }}" target="_blank" rel="noopener"
+                       class="btn btn-sm btn-outline btn-success text-xs font-bold h-8 min-h-8 gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                        Open on Portal
+                    </a>
+                @endif
+                <button wire:click="closePortalReport" class="btn btn-sm btn-circle btn-ghost text-base-content/50 hover:text-base-content hover:bg-base-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 min-h-0 bg-base-200/40 relative">
+            <object id="portal-pdf-viewer" type="application/pdf" data="about:blank" class="w-full h-full">
+                <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-8 text-center">
+                    <div class="loading loading-spinner loading-lg text-success"></div>
+                    <p class="text-xs font-bold text-base-content/40 uppercase tracking-widest">Preparing viewer…</p>
+                </div>
+            </object>
+        </div>
+    </div>
+</div>
+@endif
 
 </div>{{-- end single Livewire root --}}

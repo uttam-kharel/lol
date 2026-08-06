@@ -20,7 +20,7 @@ return [
         [
             'id' => 'patient-administration',
             'name' => 'Patient Administration',
-            'icon' => 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7r4M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+            'icon' => 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 3a4 4 0 1 1 0 8a4 4 0 1 1 0-8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
             'color' => 'accent',
             'description' => 'Dashboard · Patient',
             'menus' => [
@@ -65,15 +65,30 @@ return [
             ]
         ],
         [
+            'id' => 'opd',
+            'name' => 'OPD / Appointments',
+            'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+            'color' => 'primary',
+            'description' => 'Appointments · Queue · Follow-ups · Doctors',
+            'menus' => [
+                ['label' => 'Dashboard', 'href' => '/modules/opd'],
+                ['label' => 'Appointments', 'href' => '/modules/opd/appointments'],
+                ['label' => 'Follow-ups', 'href' => '/modules/opd/follow-ups'],
+                ['label' => 'Doctors', 'href' => '/modules/opd/doctors'],
+            ]
+        ],
+        [
             'id' => 'settings',
             'name' => 'Settings',
-            'icon' => 'M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 0v.01',
+            'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
             'color' => 'neutral',
             'description' => 'System · Configuration · Preferences',
             'menus' => [
-                ['label' => 'System', 'href' => '#'],
-                ['label' => 'Configuration', 'href' => '#'],
-                ['label' => 'Preferences', 'href' => '#'],
+                ['label' => 'System Settings', 'href' => '/modules/settings'],
+                ['label' => 'Module Setup', 'href' => '/modules/settings/module-setup'],
+                ['label' => 'User Setup', 'href' => '/modules/settings/user-setup'],
+                ['label' => 'Test Setup', 'href' => '/modules/settings/test-setup'],
+                ['label' => 'Role Setup', 'href' => '/modules/settings/role-setup'],
             ]
         ],
     ]

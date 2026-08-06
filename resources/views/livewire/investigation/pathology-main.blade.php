@@ -159,26 +159,38 @@ class="animate-fade-in flex flex-col h-full overflow-hidden gap-2 relative">
         <div class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-[1fr_1fr_1fr_1fr_auto_auto] gap-2 items-end z-10 relative mt-1">
             <div class="group">
                 <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Department</label>
-                <select class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
-                    <option selected disabled>Select Department</option>
+                <select wire:model.live="department" class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
+                    <option value="">All Departments</option>
+                    @foreach($departments as $id => $name)
+                        <option value="{{ $id }}">{{ $name }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="group">
                 <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Test Name</label>
-                <select class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
-                    <option selected disabled>Select Test Name</option>
+                <select wire:model.live="testName" class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
+                    <option value="">All Tests</option>
+                    @foreach($tests as $id => $name)
+                        <option value="{{ $id }}">{{ $name }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="group">
                 <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Scheme</label>
-                <select class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
-                    <option selected disabled>Select Scheme</option>
+                <select wire:model.live="scheme" class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
+                    <option value="">All Schemes</option>
+                    @foreach($schemes as $schemeOption)
+                        <option value="{{ $schemeOption }}">{{ $schemeOption }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="group">
                 <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Referred by</label>
-                <select class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
-                    <option selected disabled>Select Referred By</option>
+                <select wire:model.live="referredBy" class="select select-sm select-bordered w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 border-base-300 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm transition-all group-hover:border-primary/50">
+                    <option value="">All Referrers</option>
+                    @foreach($referredBys as $ref)
+                        <option value="{{ $ref }}">{{ $ref }}</option>
+                    @endforeach
                 </select>
             </div>
 

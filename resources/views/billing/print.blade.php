@@ -4,16 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bill - {{ $labOrder->bill_no }}</title>
+    @php
+        $lisBillFaces = '';
+        foreach ([400, 600, 700] as $lisBillWeight) {
+            try {
+                $lisBillUrl = \Illuminate\Support\Facades\Vite::asset('resources/fonts/poppins/poppins-v24-latin-' . $lisBillWeight . '.woff2');
+                $lisBillFaces .= "@font-face{font-family:'Poppins';font-weight:{$lisBillWeight};src:url('{$lisBillUrl}') format('woff2')}";
+            } catch (\Throwable $e) {}
+        }
+        // Devanagari subset so Nepali patient names print in Poppins too.
+        try {
+            $lisBillDev = \Illuminate\Support\Facades\Vite::asset('resources/fonts/poppins/poppins-v24-devanagari-400.woff2');
+            $lisBillFaces .= "@font-face{font-family:'Poppins';font-weight:400;unicode-range:U+0900-097F,U+200C-200D,U+20B9;src:url('{$lisBillDev}') format('woff2')}";
+        } catch (\Throwable $e) {}
+    @endphp
+    @if($lisBillFaces !== '')
+    <style>{!! $lisBillFaces !!}</style>
+    @endif
     <style>
         body { font-family: 'Poppins', sans-serif; font-size: 12px; color: #333; margin: 0; padding: 40px; }
         .bill-container { max-width: 800px; margin: auto; border: 1px solid #eee; padding: 30px; border-radius: 10px; }
-        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #f05216; padding-bottom: 20px; margin-bottom: 20px; }
-        .hospital-info h1 { margin: 0; font-size: 24px; color: #f05216; }
-        .hospital-info p { margin: 2px 0; opacity: 0.7; }
-        .bill-title { text-align: right; }
-        .bill-title h2 { margin: 0; font-size: 18px; text-transform: uppercase; letter-spacing: 2px; }
+        .bill-number { text-align: center; font-size: 13px; font-weight: bold; color: #475569; margin: -6px 0 24px; }
 
-        .info-grid { display: grid; grid-template-cols: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
         .info-box h3 { font-size: 10px; text-transform: uppercase; color: #999; margin-bottom: 5px; }
         .info-box p { margin: 0; font-weight: bold; font-size: 13px; }
 
@@ -25,7 +38,7 @@
         .total-row { display: flex; justify-content: space-between; padding: 8px 0; }
         .total-row.grand { border-top: 2px solid #333; margin-top: 10px; padding-top: 15px; font-weight: 900; font-size: 16px; color: #f05216; }
 
-        .footer { clear: both; margin-top: 60px; text-align: center; border-t: 1px solid #eee; pt-20; opacity: 0.5; font-size: 10px; }
+        .footer { clear: both; margin-top: 60px; text-align: center; border-top: 1px solid #eee; padding-top: 20px; opacity: 0.5; font-size: 10px; }
 
         @media print {
             body { padding: 0; }
@@ -36,17 +49,8 @@
 </head>
 <body onload="window.print()">
     <div class="bill-container">
-        <div class="header">
-            <div class="hospital-info">
-                <h1>LIS</h1>
-                <p>Kathmandu, Nepal | +977 01-55566677</p>
-                <p>PAN No: 123456789</p>
-            </div>
-            <div class="bill-title">
-                <h2>Invoice / Bill</h2>
-                <p># {{ $labOrder->bill_no }}</p>
-            </div>
-        </div>
+        @include('pdf.partials.brand-header', ['docTitle' => 'Invoice / Bill'])
+        <div class="bill-number"># {{ $labOrder->bill_no }}</div>
 
         <div class="info-grid">
             <div class="info-box">
@@ -82,7 +86,8 @@
             </tbody>
         </table>
 
-        <div class="totals">
+        <div style="display: flex; gap: 20px; align-items: flex-start; margin-bottom: 30px;">
+            <div class="totals" style="float: none; flex: 1;">
             <div class="total-row">
                 <span>Sub Total:</span>
                 <span>Rs. {{ number_format($total, 2) }}</span>
@@ -96,6 +101,21 @@
                 <span>Rs. {{ number_format($total, 2) }}</span>
             </div>
         </div>
+
+        <div style="text-align: right; flex: 0 0 130px;">
+            @if(isset($qr) && $qr)
+                <img src="{{ $qr }}" alt="QR" style="width: 120px; height: 120px;" />
+            @endif
+            <div style="font-size: 9px; color: #999; margin-top: 4px;">Scan to verify bill</div>
+            <div style="font-size: 11px; font-weight: bold; margin-top: 6px;">
+                @if(($labOrder->payment_method ?? 'Cash') === 'Cash') PAID IN CASH
+                @else {{ $labOrder->payment_method }} · {{ $labOrder->payment_status }}
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <div style="clear: both;"></div>
 
         <div class="footer">
             <p>This is a computer generated bill and does not require a physical signature.</p>

@@ -117,11 +117,7 @@
             </table>
         </div>
         
-        @if($users->hasPages())
-            <div class="p-4 border-t border-base-200 shrink-0 bg-base-100">
-                {{ $users->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$users" />
     </div>
 
     {{-- User Modal --}}

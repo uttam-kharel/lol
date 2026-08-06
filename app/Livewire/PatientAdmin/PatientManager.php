@@ -52,6 +52,13 @@ class PatientManager extends Component
     // Scheme
     public $scheme = '';
     public $opdCharge = 0;
+
+    // Patient Portal Credentials
+    public $portalUsername = '';
+    public $portalPassword = '';
+    public $showPortalCredentials = false;
+    public $portalSyncMessage = '';
+    public $portalSyncSuccess = false;
     
     // Billing / Lab Order Fields
     public $availableTests = [];
@@ -59,6 +66,7 @@ class PatientManager extends Component
     
     public $isEditing = false;
     public $showBillingModal = false;
+    public int $perPage = 50;
     public $registrationFee = 300;
     public $billingTotal = 0;
     public $netPayable = 0;
@@ -180,6 +188,8 @@ class PatientManager extends Component
         $this->dobBS = $patient->dob_bs;
         $this->scheme = $patient->scheme;
         $this->opdCharge = $patient->opd_charge;
+        $this->portalUsername = $patient->portal_username ?? '';
+        $this->portalPassword = ''; // never expose the stored hash
         
         $this->isEditing = true;
         $this->mode = 'new';
@@ -223,9 +233,9 @@ class PatientManager extends Component
 
         DB::beginTransaction();
         try {
-            // More robust ID generation using max ID or similar
+            // Auto-generate lab number from sequence definition
+            $labNo = app(\App\Services\LabNumberService::class)->next('lab_order');
             $nextId = (LabOrder::max('id') ?? 1000) + 1;
-            $labNo = 'L' . (26000000 + $nextId);
             $billNo = 'BL-' . (10000 + $nextId);
             
             $labOrder = LabOrder::create([
@@ -278,6 +288,9 @@ class PatientManager extends Component
             $this->uhid = 'UHID' . date('ym') . str_pad($nextId, 4, '0', STR_PAD_LEFT);
         }
 
+        $portalCreds = null; // [username, password, success, message] shown after save
+        $patient = null;
+
         DB::beginTransaction();
         try {
             $data = [
@@ -317,8 +330,8 @@ class PatientManager extends Component
                 
                 // Keep the initial billing feature for convenience if tests were selected
                 if (count($this->selectedTests) > 0) {
+                    $labNo = app(\App\Services\LabNumberService::class)->next('lab_order');
                     $nextId = (LabOrder::max('id') ?? 1000) + 1;
-                    $labNo = 'L' . (26000000 + $nextId);
                     $billNo = 'BL-' . (10000 + $nextId);
                     
                     $labOrder = LabOrder::create([
@@ -345,14 +358,43 @@ class PatientManager extends Component
                 
                 $this->dispatch('show-toast', type: 'success', message: "New patient {$this->uhid} registered successfully.");
             }
+
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
+            $patient = null;
             $this->dispatch('show-toast', type: 'error', message: "Database Error: " . $e->getMessage());
         }
 
+        // Portal sync happens AFTER the DB transaction commits — never hold a DB
+        // transaction open across an HTTP call.
+        if ($patient) {
+            $this->savePortalCredentials($patient, !$this->isEditing);
+
+            // Capture the portal credentials before resetFields() wipes component state
+            if ($this->showPortalCredentials) {
+                $portalCreds = [
+                    'username' => $this->portalUsername,
+                    'password' => $this->portalPassword,
+                    'success' => $this->portalSyncSuccess,
+                    'message' => $this->portalSyncMessage,
+                    'patientName' => $this->patientName,
+                ];
+            }
+        }
+
         $this->resetFields();
-        $this->mode = 'list'; 
+        $this->mode = 'list';
+
+        // Restore the credentials modal so the fresh login/password are visible to staff
+        if ($portalCreds) {
+            $this->portalUsername = $portalCreds['username'];
+            $this->portalPassword = $portalCreds['password'];
+            $this->portalSyncSuccess = $portalCreds['success'];
+            $this->portalSyncMessage = $portalCreds['message'];
+            $this->patientName = $portalCreds['patientName'] ?? $this->patientName;
+            $this->showPortalCredentials = true;
+        }
     }
 
     public function delete($id)
@@ -360,6 +402,79 @@ class PatientManager extends Component
         $patient = Patient::findOrFail($id);
         $patient->delete();
         session()->flash('message', 'Patient deleted successfully.');
+    }
+
+    /**
+     * Generate (or keep) portal credentials and sync the patient account to the
+     * public report site. Non-blocking: failures surface as a toast, never as an
+     * exception that aborts patient registration.
+     */
+    private function savePortalCredentials(Patient $patient, bool $isNew = false): void
+    {
+        $service = app(\App\Services\PortalSyncService::class);
+
+        // New patients (or patients without an account yet) get a generated login.
+        if ($isNew || empty($patient->portal_username)) {
+            if (trim((string) $this->portalUsername) !== '') {
+                // Honor a staff-typed username; generate a password if none typed.
+                if (empty($this->portalPassword)) {
+                    $this->portalPassword = \Illuminate\Support\Str::password(8, symbols: false);
+                }
+            } elseif (!empty($this->portalPassword)) {
+                // Staff typed only a password — generate a username, keep the typed password.
+                $this->portalUsername = $service->generateUsername($patient);
+            } else {
+                $generated = $service->ensurePortalAccount($patient);
+                $this->portalUsername = $generated['username'];
+                $this->portalPassword = $generated['password'];
+            }
+        }
+
+        // A non-empty password OR a changed username means credentials changed
+        // (typed on edit, just generated, or regenerated via the Regen button).
+        $usernameChanged = trim((string) $this->portalUsername) !== '' && $this->portalUsername !== $patient->portal_username;
+        if (!empty($this->portalPassword) || $usernameChanged) {
+            $patient->update([
+                'portal_username' => $this->portalUsername ?: $patient->portal_username,
+                'portal_password' => !empty($this->portalPassword) ? bcrypt($this->portalPassword) : $patient->portal_password,
+            ]);
+
+            $result = $service->syncPatient($patient, $this->portalPassword);
+            $this->portalSyncSuccess = $result['success'];
+            $this->portalSyncMessage = $result['message'];
+            $this->showPortalCredentials = true;
+
+            if (!$result['success']) {
+                $this->dispatch('show-toast', type: 'warning', message: 'Patient saved, but portal sync failed: ' . $result['message']);
+            }
+        }
+    }
+
+    /**
+     * Explicitly regenerate the portal password (keeps the same username).
+     */
+    public function regeneratePortalPassword()
+    {
+        if (empty($this->patientId)) {
+            $this->dispatch('show-toast', type: 'warning', message: 'Save the patient first before regenerating the portal password.');
+            return;
+        }
+
+        $patient = Patient::findOrFail($this->patientId);
+        $service = app(\App\Services\PortalSyncService::class);
+
+        $newPassword = \Illuminate\Support\Str::password(8, symbols: false);
+        $this->portalUsername = $patient->portal_username ?: $service->ensurePortalAccount($patient)['username'];
+        $this->portalPassword = $newPassword;
+
+        $this->savePortalCredentials($patient);
+        $this->dispatch('show-toast', type: $this->portalSyncSuccess ? 'success' : 'warning', message: $this->portalSyncMessage);
+    }
+
+    public function closePortalCredentials()
+    {
+        $this->showPortalCredentials = false;
+        $this->portalPassword = '';
     }
 
     public function resetFields()
@@ -392,6 +507,11 @@ class PatientManager extends Component
         $this->isTG = false;
         $this->scheme = '';
         $this->opdCharge = 0;
+        $this->portalUsername = '';
+        $this->portalPassword = '';
+        $this->showPortalCredentials = false;
+        $this->portalSyncMessage = '';
+        $this->portalSyncSuccess = false;
         $this->selectedTests = [];
         $this->isEditing = false;
     }
@@ -440,7 +560,7 @@ class PatientManager extends Component
         ];
 
         return view('livewire.patient-admin.patient-manager', [
-            'patients' => $query->paginate(50),
+            'patients' => $query->paginate($this->perPage),
             'counts' => $counts
         ]);
     }

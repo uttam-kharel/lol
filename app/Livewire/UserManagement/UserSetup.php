@@ -18,6 +18,12 @@ class UserSetup extends Component
     public $email = '';
     public $password = '';
     public $confirmPassword = '';
+    public int $perPage = 15;
+
+    public function updatedPerPage()
+    {
+        $this->resetPage();
+    }
     public $subOrg = 'LIS';
     public $branch = '';
     public $selectedRole = '';

@@ -4,11 +4,7 @@
     <div class="bg-base-100 rounded-2xl p-4 shadow-sm border border-base-200 flex items-center justify-between h-16 shrink-0 relative overflow-hidden">
         <div class="absolute top-0 left-0 w-1 h-full bg-primary/40"></div>
         <div class="flex items-center gap-4">
-            <div class="w-10 h-10 rounded-xl bg-orange-100 border border-orange-200 flex items-center justify-center text-primary group-hover:scale-110 transition-all duration-300 shadow-sm shadow-primary/20">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path d="M19.428 15.428a2 2 0 0 0-1.022-.547l-2.387-.477a6 6 0 0 0-3.86.517l-.318.158a6 6 0 0 1-3.86.517L6.05 15.21a2 2 0 0 0-1.806.547M8 4h8l-1 1v5.172a2 2 0 0 0 .586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 0 0 9 10.172V5L8 4z" />
-                </svg>
-            </div>
+            <x-ui.icon-chip tone="primary" size="md" bordered name="microscope" />
             <div>
                 <h1 class="text-lg font-black text-base-content tracking-tight uppercase leading-none mb-1.5">Investigation Setup</h1>
                 <p class="text-[10px] font-bold text-base-content/40 uppercase tracking-[0.2em]">Configure laboratory tests and pricing</p>
@@ -112,14 +108,7 @@
             </table>
         </div>
 
-        @if($tests->hasPages())
-            <div class="px-4 py-3 border-t border-base-200 bg-base-100 flex items-center justify-between shrink-0">
-                <div class="text-[10px] font-bold text-base-content/40 uppercase tracking-widest">
-                    Showing {{ $tests->firstItem() }} to {{ $tests->lastItem() }} of {{ $tests->total() }} tests
-                </div>
-                <div>{{ $tests->links() }}</div>
-            </div>
-        @endif
+        <x-pagination :paginator="$tests" />
     </div>
 
     {{-- Test Modal --}}

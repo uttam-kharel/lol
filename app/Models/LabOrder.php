@@ -32,4 +32,14 @@ class LabOrder extends Model
     {
         return $this->hasMany(Dispatch::class);
     }
+
+    /**
+     * The bill's total amount — the sum of every ordered test's default price.
+     * This is the amount charged regardless of payment status; `paid_amount`
+     * only holds a value once a payment completes.
+     */
+    public function getAmountAttribute(): float
+    {
+        return (float) $this->samples->sum(fn ($s) => $s->test->default_price ?? 0);
+    }
 }

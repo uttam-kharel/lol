@@ -1,0 +1,78 @@
+<div wire:key="lw-4190923596-0" wire:snapshot="{&quot;data&quot;:{&quot;doctorId&quot;:1,&quot;date&quot;:&quot;2026-08-06&quot;,&quot;view&quot;:&quot;grid&quot;,&quot;showBooking&quot;:false,&quot;patientQuery&quot;:&quot;&quot;,&quot;patientId&quot;:null,&quot;startTime&quot;:&quot;&quot;,&quot;duration&quot;:15,&quot;type&quot;:&quot;New&quot;,&quot;priority&quot;:&quot;Normal&quot;,&quot;reason&quot;:&quot;&quot;},&quot;memo&quot;:{&quot;id&quot;:&quot;8obUglz1vZCtsdFl2boV&quot;,&quot;name&quot;:&quot;opd.appointment-board&quot;,&quot;path&quot;:&quot;livewire-unit-test-endpoint\/zRyyi2ywswMFywoEzW9p&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;en&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;847a9b7d2ce9c0685d9e478cb774bcff701734e9fc614f9411f558e34c60acb1&quot;}" wire:effects="[]" wire:id="8obUglz1vZCtsdFl2boV" wire:name="opd.appointment-board" class="animate-fade-in flex flex-col gap-4 h-full overflow-y-auto p-1 font-sans">
+
+    
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+            <button wire:click="prevDay" class="btn btn-ghost btn-sm btn-circle border border-base-200 hover:border-primary/40 hover:text-primary transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button wire:click="nextDay" class="btn btn-ghost btn-sm btn-circle border border-base-200 hover:border-primary/40 hover:text-primary transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <div class="text-sm font-black text-base-content tracking-tight px-2">Thu, 06 Aug 2026</div>
+            <!--[if BLOCK]><![endif]--><span class="badge badge-primary badge-sm text-[9px] font-black">TODAY</span><!--[if ENDBLOCK]><![endif]-->            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->            <button wire:click="today" class="btn btn-ghost btn-xs rounded-lg text-primary font-bold">Today</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <select wire:model="doctorId" wire:change="setDoctor($event.target.value)"
+                    class="select select-sm select-bordered rounded-xl bg-base-100 text-xs font-semibold">
+                <!--[if BLOCK]><![endif]-->                    <option value="4">Dr. Anita Gupta · Gynecologist</option>
+                                    <option value="3">Dr. Ramesh Thapa · Pediatrician</option>
+                                    <option value="2">Dr. Reeta KC · Cardiologist</option>
+                                    <option value="1">Dr. Sujan Sharma · General Physician</option>
+                                    <option value="5">Dr. Sunil Mahato · Orthopedic Surgeon</option>
+                <!--[if ENDBLOCK]><![endif]-->            </select>
+
+            <div class="flex bg-base-100 border border-base-200 rounded-xl p-0.5">
+                <button wire:click="setView('grid')"
+                        class="px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all bg-primary text-primary-content shadow-sm">
+                    Slot Grid
+                </button>
+                <button wire:click="setView('queue')"
+                        class="px-3 py-1.5 text-[11px] font-bold rounded-lg transition-all text-base-content/50 hover:text-base-content">
+                    Smart Queue
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!--[if BLOCK]><![endif]-->        
+        <div class="card bg-base-100 rounded-2xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all duration-300 border border-base-200">
+    <div class="card-body p-4">
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+        <div class="flex items-center justify-between px-4 py-3 border-b border-base-200">
+                <div>
+                    <h3 class="text-sm font-black text-base-content tracking-tight">Dr. Sujan Sharma</h3>
+                    <p class="text-[10px] text-base-content/45 font-semibold">General Physician · General Medicine · Fee Rs.500 · Mon, Tue, Wed, Thu, Fri 09:00-17:00</p>
+                </div>
+                <button wire:click="openBooking('')"                         class="btn btn-primary btn-sm rounded-xl px-4 text-xs font-bold ">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                    New Appointment
+                </button>
+            </div>
+
+            <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2 p-4">
+                <!--[if BLOCK]><![endif]-->                    <div class="col-span-full text-center py-10 text-sm text-base-content/40">
+                        No slots available — check the doctor's working hours.
+                    </div>
+                <!--[if ENDBLOCK]><![endif]-->            </div>
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+</div>
+
+        
+        <div class="card bg-base-100 rounded-2xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] transition-all duration-300 border border-base-200">
+    <div class="card-body p-5 md:p-6">
+        <!--[if BLOCK]><![endif]-->            <div class="flex items-center justify-between mb-4">
+                <h3 class="card-title text-[15px] font-extrabold text-base-content/80 tracking-tight">Appointments — Thu, 06 Aug 2026</h3>
+                <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->            </div>
+        <!--[if ENDBLOCK]><![endif]-->
+        <!--[if BLOCK]><![endif]-->                <p class="text-sm text-base-content/40 py-6 text-center">No appointments scheduled for this day.</p>
+            <!--[if ENDBLOCK]><![endif]-->
+
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+</div>
+    <!--[if ENDBLOCK]><![endif]-->
+    
+    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></div>

@@ -27,6 +27,32 @@ log_success() { echo -e "${GREEN}$1${RESET}"; }
 log_warn()    { echo -e "${YELLOW}$1${RESET}"; }
 log_error()   { echo -e "${RED}$1${RESET}"; }
 
+# ----------------------------------------------------------------------------
+# Resolve a container name (e.g. lis-app) back to its compose service (app)
+# ----------------------------------------------------------------------------
+resolve_service() {
+    local ARG="$1"
+    local FOUND
+
+    # Already a service name -> use as-is
+    if $DOCKER_COMPOSE config --services 2>/dev/null | grep -qx "$ARG"; then
+        echo "$ARG"
+        return 0
+    fi
+
+    # Otherwise look up the service owning that container name (running or stopped)
+    FOUND=$($DOCKER_COMPOSE ps -a --format '{{.Service}} {{.Names}}' 2>/dev/null | awk -v name="$ARG" '$2 == name { print $1; exit }')
+    if [ -n "$FOUND" ]; then
+        log_warn "Container '$ARG' maps to service '$FOUND'."
+        echo "$FOUND"
+        return 0
+    fi
+
+    # Unknown target - let docker report the real error
+    log_error "Unknown service or container: $ARG"
+    echo "$ARG"
+}
+
 case "$1" in
      up)
         log_info "====== [ Starting Containers ] ======"
@@ -44,7 +70,7 @@ case "$1" in
         $DOCKER_COMPOSE up -d
         ;;
     shell)
-        SERVICE=${2:-app}
+        SERVICE=$(resolve_service "${2:-app}")
         log_info "====== [ $SERVICE Shell ] ======"
         log_warn "Type 'exit' to return to your host terminal."
         $DOCKER_COMPOSE exec "$SERVICE" sh
@@ -83,7 +109,7 @@ case "$1" in
         $DOCKER_COMPOSE logs -f
         ;;
     tail)
-        SERVICE=${2:-app}
+        SERVICE=$(resolve_service "${2:-app}")
         log_info "====== [ Tail $SERVICE ] ======"
         $DOCKER_COMPOSE logs -f "$SERVICE"
         ;;

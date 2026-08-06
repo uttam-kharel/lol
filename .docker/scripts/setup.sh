@@ -138,7 +138,28 @@ setup() {
 
     run_cmd "$DOCKER_COMPOSE up -d --build"
 
-    log_success "Environment ready."
+    if [ "$DRY_RUN" = false ]; then
+        # Wait for the database to accept connections before migrating
+        log_info "Waiting for database to be ready..."
+        ATTEMPTS=0
+        MAX_ATTEMPTS=30
+        until $DOCKER_COMPOSE exec -T app php artisan db:monitor >/dev/null 2>&1 \
+            || $DOCKER_COMPOSE exec -T app php artisan migrate:status >/dev/null 2>&1; do
+            ATTEMPTS=$((ATTEMPTS + 1))
+            if [ "$ATTEMPTS" -ge "$MAX_ATTEMPTS" ]; then
+                log_warn "Database not ready after ${MAX_ATTEMPTS}s - skipping migration & seeding."
+                log_success "Environment ready (migrations/seeding skipped)."
+                return
+            fi
+            sleep 1
+        done
+        log_success "Database is ready."
+    fi
+
+    log_info "Running database migrations & seeding..."
+    run_cmd "$DOCKER_COMPOSE exec -T app php artisan migrate --seed"
+
+    log_success "Environment ready (migrated & seeded)."
 }
 
 clean() {

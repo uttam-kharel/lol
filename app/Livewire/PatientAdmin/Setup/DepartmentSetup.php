@@ -15,6 +15,12 @@ class DepartmentSetup extends Component
     public $name = '';
     public $editingId = null;
     public $showModal = false;
+    public int $perPage = 15;
+
+    public function updatedPerPage()
+    {
+        $this->resetPage();
+    }
 
     public function create()
     {
@@ -63,7 +69,7 @@ class DepartmentSetup extends Component
     {
         $departments = TestDepartment::where('name', 'ilike', '%' . $this->search . '%')
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate($this->perPage);
 
         return view('livewire.patient-admin.setup.department-setup', [
             'departments' => $departments

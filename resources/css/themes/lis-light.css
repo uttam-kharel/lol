@@ -34,8 +34,8 @@
     --color-error-content:      oklch(99% 0.005 22);
 
     --radius-selector:          0.5rem;
-    --radius-field:             0.3125rem;
-    --radius-box:               0.5rem;
+    --radius-field:             0.625rem;
+    --radius-box:               0.75rem;
     --border:                   1px;
     --depth:                    1;
     --noise:                    0;

@@ -1,0 +1,198 @@
+/* ============================================================================
+   DESIGN HARMONY — global normalization layer
+   ============================================================================
+
+   One consistent look across every module. The rules in this file are
+   deliberately UNLAYERED: in the CSS cascade an unlayered author rule beats
+   anything inside Tailwind's layers (theme / base / components / utilities),
+   so a single standard here overrides per-page utility variations that made
+   tables, badges, buttons and forms look different from screen to screen.
+
+   Scoping note: we normalize structural + typographic properties only, so
+   intentional color utilities (text-error flags, badge-success, etc.) still
+   carry their meaning on top of the uniform base.
+   ============================================================================ */
+
+/* ── 1. Base typography ───────────────────────────────────────────── */
+:root {
+    --lis-body-size: 14px;
+}
+
+html,
+body {
+    font-family: var(--font-sans, 'Poppins', ui-sans-serif, system-ui, sans-serif);
+}
+
+body {
+    font-size: var(--lis-body-size);
+    line-height: 1.55;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Browsers render form controls & buttons with the SYSTEM font unless told
+   otherwise — the #1 source of "different font" feelings in the app. */
+input, select, textarea, button,
+.input, .select, .textarea, .btn, .badge, .table,
+.menu, .label, .navbar, .card, .modal-box, .stat, .tab {
+    font-family: inherit;
+}
+
+/* Headings keep their page-level utility sizes — :where() gives zero
+   specificity, so text-4xl utilities still win. Raw headings share the same
+   quiet weight as the capped utility headings (600) for one uniform scale. */
+:where(h1, h2, h3, h4, h5, h6) {
+    font-weight: 600;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* ── 1b. Weight palette — one quiet scale ─────────────────────────── */
+/* Heavy per-page utilities (font-black 900 / font-extrabold 800 /
+   font-bold 700 / font-semibold 600) sprinkled everywhere are what made
+   screens read as "vibecoded". Cap them to a single calm scale — nothing
+   heavier than 600, and bold/black share one weight so headings render
+   identically no matter which utility a page used. The structural component
+   rules BELOW (tables/buttons/badges) come later at equal-or-higher
+   specificity, so headers, buttons and badges keep their authoritative
+   weights; only the ad-hoc utility weights get tamed. */
+.font-black,
+.font-extrabold,
+.font-bold {
+    font-weight: 600;
+}
+
+.font-semibold {
+    font-weight: 500;
+}
+
+/* ── 2. Tables — one look for every list ──────────────────────────── */
+.table {
+    font-size: 0.8125rem; /* 13px */
+}
+
+/* The dominant header pattern across modules: 10px bold uppercase micro-labels */
+.table thead th {
+    font-size: 0.625rem;      /* 10px */
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+    background-color: color-mix(in oklab, var(--color-base-200) 55%, transparent);
+    border-bottom: 1px solid color-mix(in oklab, var(--color-base-300) 70%, transparent);
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    white-space: nowrap;
+}
+
+.table :is(tbody, tfoot) td {
+    font-size: 0.75rem; /* 12px — the app-wide table cell standard */
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    vertical-align: middle;
+}
+
+.table tbody tr {
+    transition: background-color 0.15s ease;
+}
+
+.table tbody tr:hover {
+    background-color: color-mix(in oklab, var(--color-base-200) 35%, transparent);
+}
+
+/* ── 3. Badges — uniform micro-typography ─────────────────────────── */
+.badge:not(.badge-lg):not(.badge-xl):not(.badge-2xl) {
+    font-size: 0.625rem;   /* 10px */
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+/* ── 4. Buttons — uniform weight, radius, tracking ────────────────── */
+.btn {
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border-radius: 0.625rem;
+}
+.btn-sm {
+    border-radius: 0.5rem;
+}
+
+/* ── 5. Form controls ─────────────────────────────────────────────── */
+.input,
+.select,
+.textarea {
+    border-radius: 0.75rem;
+    font-size: 0.875rem;   /* 14px */
+    font-weight: 500;
+}
+
+.label,
+.label-text {
+    font-size: 0.75rem;    /* 12px */
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* ── 6. Overlays & surfaces ───────────────────────────────────────── */
+.modal-box {
+    border-radius: 1rem;
+}
+
+/* ── 7. Data & numerics — lab sheets align numbers ───────────────── */
+/* Every amount, count and result lines up in its column, exactly like a
+   printed lab report. Applies to all tables and to metric values. */
+.table :is(td, th) {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── 8. Focus & keyboard navigation ───────────────────────────────── */
+/* One visible focus treatment for keyboard users across every control. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-primary) 55%, transparent);
+    outline-offset: 2px;
+}
+
+/* ── 9. Scrollbars — thin, quiet, themed ──────────────────────────── */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--color-base-300) 85%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--color-base-300) 85%, transparent);
+    border-radius: 8px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--color-base-300) 100%, transparent);
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ── 10. Selection ────────────────────────────────────────────────── */
+::selection {
+    background: color-mix(in oklab, var(--color-primary) 18%, transparent);
+}
+
+/* ── 11. Micro-typography ─────────────────────────────────────────── */
+.kbd {
+    font-family: inherit;
+    font-size: 0.625rem;
+    font-weight: 600;
+}
+
+.card-title {
+    font-weight: 600;
+}
+

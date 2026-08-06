@@ -1,9 +1,16 @@
 @props([
     'title'    => '',
     'subtitle' => null,
+    'icon'     => null,
+    'name'     => null,   // named icon from the central catalog — preferred over raw icon
+    'tone'     => 'primary', // primary|secondary|accent|info|success|warning|error|neutral
     'back'     => null,
     'backLabel'=> 'Back',
 ])
+
+@php
+    // Icon chip styling is centralized in x-ui.icon-chip (tone/border/size maps).
+@endphp
 
 <div {{ $attributes->merge(['class' => 'mb-6']) }}>
     <div class="flex items-start justify-between gap-4">
@@ -15,6 +22,10 @@
                         <path d="M12 19l-7-7 7-7"/>
                     </svg>
                 </a>
+            @endif
+
+            @if($icon || $name)
+                <x-ui.icon-chip :tone="$tone" size="lg" bordered :icon="$icon" :name="$name" />
             @endif
 
             <div>

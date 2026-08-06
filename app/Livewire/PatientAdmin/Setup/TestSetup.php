@@ -20,6 +20,12 @@ class TestSetup extends Component
     public $method = '';
     public $editingId = null;
     public $showModal = false;
+    public int $perPage = 15;
+
+    public function updatedPerPage()
+    {
+        $this->resetPage();
+    }
 
     public function create()
     {
@@ -88,7 +94,7 @@ class TestSetup extends Component
         $tests = Test::with('department')
             ->where('name', 'ilike', '%' . $this->search . '%')
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate($this->perPage);
 
         return view('livewire.patient-admin.setup.test-setup', [
             'tests' => $tests,

@@ -4,15 +4,19 @@ namespace App\Livewire\Investigation;
 
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\WithPagination;
 use App\Models\LabOrder;
 use App\Models\Sample;
 use App\Models\Finding;
-use App\Models\Verification;
-use App\Models\Dispatch;
-use Illuminate\Support\Facades\DB;
+use App\Models\Test;
+use App\Models\TestDepartment;
+use App\Models\Patient;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class PathologyMain extends Component
 {
+    use WithPagination;
+
     public string $activeTab = 'Patient List';
     public array $activePills = ['All'];
     public string $searchQuery = '';
@@ -23,6 +27,11 @@ class PathologyMain extends Component
     public int $dateRangeDays = 0;
     public string $patientFrom = 'All'; // All, OP, IP, ER
     public string $searchTerm = '';
+    public string $department = '';
+    public string $testName = '';
+    public string $scheme = '';
+    public string $referredBy = '';
+    public int $perPage = 15;
 
     public array $tabs = [
         'Patient List',
@@ -51,7 +60,9 @@ class PathologyMain extends Component
     public function search()
     {
         // Properties (fromDate, toDate, dateRangeDays) are already set by Alpine
-        // via $wire.set() before this is called. Just re-render.
+        // via $wire.set() before this is called. Narrowing the date range can
+        // leave the current page beyond the new result set, so jump back to 1.
+        $this->resetPage();
     }
 
     public function clearFilters()
@@ -62,13 +73,19 @@ class PathologyMain extends Component
         $this->dateRangeDays = 0;
         $this->patientFrom   = 'All';
         $this->searchTerm    = '';
+        $this->department    = '';
+        $this->testName      = '';
+        $this->scheme        = '';
+        $this->referredBy    = '';
         $this->activePills   = ['All'];
+        $this->resetPage();
     }
 
     public function setActiveTab($tab)
     {
         $this->activeTab = $tab;
         $this->activePills = ['All'];
+        $this->resetPage();
     }
 
     #[On('refreshPathologyTable')]
@@ -76,6 +93,14 @@ class PathologyMain extends Component
     {
         // $this->dispatch('refresh'); or just re-render is triggered automatically.
     }
+
+    public function updatedSearchTerm() { $this->resetPage(); }
+    public function updatedDepartment()  { $this->resetPage(); }
+    public function updatedTestName()    { $this->resetPage(); }
+    public function updatedScheme()      { $this->resetPage(); }
+    public function updatedReferredBy()  { $this->resetPage(); }
+    public function updatedPatientFrom() { $this->resetPage(); }
+    public function updatedPerPage()     { $this->resetPage(); }
 
     public function togglePill($pill)
     {
@@ -95,13 +120,18 @@ class PathologyMain extends Component
             }
         }
         $this->activePills = array_values($this->activePills); // Re-index array for Livewire
+        $this->resetPage();
     }
 
-    public function getPatientsProperty()
+    /**
+     * Base order query with every active filter applied (dates, patient from,
+     * free text, department, test, scheme, referred by). Shared by the table
+     * and the status counts so pills always reflect the current filter set.
+     */
+    private function baseOrderQuery()
     {
-        // Fetch raw order data - in a real large app we'd paginate
         $query = LabOrder::with(['patient', 'samples.test', 'samples.findings', 'samples.verifications', 'dispatches'])
-            ->orderBy('created_at', 'desc');
+            ->orderBy('bill_date', 'desc');
 
         // Apply date range filter
         if (!empty($this->fromDate)) {
@@ -118,6 +148,7 @@ class PathologyMain extends Component
         if (!empty($this->searchTerm)) {
             $query->where(function($q) {
                  $q->where('lab_no', 'like', '%' . $this->searchTerm . '%')
+                   ->orWhere('bill_no', 'like', '%' . $this->searchTerm . '%')
                    ->orWhereHas('patient', function($q2) {
                        $q2->where('uhid', 'like', '%' . $this->searchTerm . '%')
                           ->orWhere('name', 'like', '%' . $this->searchTerm . '%');
@@ -125,36 +156,68 @@ class PathologyMain extends Component
             });
         }
 
-        $orders = $query->take(50)->get();
+        if (!empty($this->department)) {
+            $query->whereHas('samples.test', function($q) {
+                $q->where('department_id', $this->department);
+            });
+        }
+
+        if (!empty($this->testName)) {
+            $query->whereHas('samples', function($q) {
+                $q->where('test_id', $this->testName);
+            });
+        }
+
+        if (!empty($this->scheme)) {
+            $query->whereHas('patient', function($q) {
+                $q->where('scheme', $this->scheme);
+            });
+        }
+
+        if (!empty($this->referredBy)) {
+            $query->where('referred_by', $this->referredBy);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Compute the workflow status of an order from its samples/dispatches.
+     */
+    private function orderStatus($o): string
+    {
+        $totalSamples = $o->samples->count();
+        $collectedSamples = $o->samples->where('status', 'Collected')->count();
+        $hasFindings = $o->samples->filter(function($s) {
+            return $s->findings->count() > 0 || $s->status === 'Finding Entered' || $s->status === 'Verified';
+        })->isNotEmpty();
+        $isVerified = $o->samples->every(fn($s) => $s->status === 'Verified' || $s->status === 'Dispatched');
+        $hasDispatches = $o->dispatches->count() > 0 || $o->samples->where('status', 'Dispatched')->isNotEmpty();
+
+        $status = 'Pending';
+        if ($totalSamples > 0 && $collectedSamples === $totalSamples) {
+            $status = 'Sample Collected';
+        }
+        if ($hasFindings) {
+            $status = 'Finding Entered';
+        }
+        if ($isVerified) {
+            $status = 'Verified';
+        }
+        if ($hasDispatches) {
+            $status = 'Dispatched';
+        }
+        return $status;
+    }
+
+    public function getPatientsProperty()
+    {
+        $orders = $this->baseOrderQuery()->get();
         $patients = collect();
 
         foreach ($orders as $o) {
             $tests = $o->samples->map(function($s) { return $s->test->name ?? 'Unknown'; })->toArray();
-            
-            $totalSamples = $o->samples->count();
-            $collectedSamples = $o->samples->where('status', 'Collected')->count();
-            $hasFindings = $o->samples->filter(function($s) { 
-                return $s->findings->count() > 0 || $s->status === 'Finding Entered' || $s->status === 'Verified'; 
-            })->isNotEmpty();
-            $isVerified = $o->samples->every(fn($s) => $s->status === 'Verified' || $s->status === 'Dispatched');
-            $hasDispatches = $o->dispatches->count() > 0 || $o->samples->where('status', 'Dispatched')->isNotEmpty();
-            
-            $status = 'Pending';
-            if ($totalSamples > 0 && $collectedSamples === $totalSamples) {
-                $status = 'Sample Collected';
-            }
-            if ($hasFindings) {
-                $status = 'Finding Entered';
-            }
-            if ($isVerified) {
-                $status = 'Verified';
-            }
-            if ($hasDispatches) {
-                $status = 'Dispatched';
-            }
-            
-            // Map our calculated internal status to the Pill wording if needed,
-            // but for now we will just use it to display in the table.
+            $status = $this->orderStatus($o);
             
             $patients->push([
                 'labNo' => $o->lab_no,
@@ -191,7 +254,6 @@ class PathologyMain extends Component
             }
         } else {
             $patients = $patients->filter(function($p) {
-                // If any of the active pills matches the patient's state
                 foreach ($this->activePills as $pill) {
                     if ($pill === 'Pending' && $this->activeTab === 'Dispatch') {
                         if ($p['_isVerified']) return true;
@@ -208,22 +270,22 @@ class PathologyMain extends Component
             });
         }
 
-        return $patients->values()->toArray();
+        $patients = $patients->values();
+
+        // Real pagination over the (already filtered) result set
+        $total = $patients->count();
+        $page = max(1, (int) $this->getPage());
+        $perPage = max(1, (int) $this->perPage);
+        $items = $patients->slice(($page - 1) * $perPage, $perPage)->values();
+
+        return new LengthAwarePaginator($items, $total, $perPage, $page, [
+            'path' => request()->url(),
+        ]);
     }
 
     public function getCountsProperty()
     {
-        // Counts filtered by the same date range
-        $baseQuery = LabOrder::with(['samples.findings']);
-
-        if (!empty($this->fromDate)) {
-            $baseQuery->whereDate('bill_date', '>=', $this->fromDate);
-        }
-        if (!empty($this->toDate)) {
-            $baseQuery->whereDate('bill_date', '<=', $this->toDate);
-        }
-
-        $orders = $baseQuery->get();
+        $orders = $this->baseOrderQuery()->get();
         
         $pending = 0;
         $collected = 0;
@@ -233,21 +295,15 @@ class PathologyMain extends Component
         $all = $orders->count();
         
         foreach ($orders as $o) {
-            $totalSamples = $o->samples->count();
-            $collectedSamples = $o->samples->where('status', 'Collected')->count();
-            $hasFindings = $o->samples->filter(function($s) { 
-                return $s->findings->count() > 0 || $s->status === 'Finding Entered' || $s->status === 'Verified'; 
-            })->isNotEmpty();
-            $isVerified = $o->samples->every(fn($s) => $s->status === 'Verified' || $s->status === 'Dispatched');
-            $hasDispatches = $o->dispatches->count() > 0 || $o->samples->where('status', 'Dispatched')->isNotEmpty();
+            $status = $this->orderStatus($o);
             
-            if ($hasDispatches) {
+            if ($status === 'Dispatched') {
                 $dispatched++;
-            } elseif ($isVerified) {
+            } elseif ($status === 'Verified') {
                 $verified++;
-            } elseif ($hasFindings) {
+            } elseif ($status === 'Finding Entered') {
                 $findings++;
-            } elseif ($totalSamples > 0 && $collectedSamples === $totalSamples) {
+            } elseif ($status === 'Sample Collected') {
                 $collected++;
             } else {
                 $pending++;
@@ -272,16 +328,12 @@ class PathologyMain extends Component
         if ($this->activeTab === 'Sample Collection') {
             $counts['All'] = $counts['Pending'] + $counts['Collected'];
         } elseif ($this->activeTab === 'Findings Entry') {
-            // Sample Collected items + Findings Entered items
             $counts['All'] = $counts['Collected'] + $counts['Findings Entered'];
-            // Also need to return 'Entered' count for the pill badge if it differs from 'Findings Entered'
             $counts['Entered'] = $counts['Findings Entered'];
         } elseif ($this->activeTab === 'Verification') {
-            // Finding Entered items + Verified items
             $counts['All'] = $counts['Findings Entered'] + $counts['Verified'];
             $counts['Entered'] = $counts['Findings Entered'];
         } elseif ($this->activeTab === 'Dispatch') {
-            // Verified items + Dispatched items
             $counts['All'] = $counts['Verified'] + $counts['Dispatched'];
             $counts['Pending'] = $counts['Verified'];
         }
@@ -295,6 +347,12 @@ class PathologyMain extends Component
             'patients' => $this->patients,
             'counts' => $this->counts,
             'currentPills' => $this->pillMap[$this->activeTab] ?? ['All'],
+            'departments' => TestDepartment::orderBy('name')->pluck('name', 'id'),
+            'tests' => Test::orderBy('name')->pluck('name', 'id'),
+            'schemes' => Patient::whereNotNull('scheme')->where('scheme', '!=', '')
+                ->distinct()->orderBy('scheme')->pluck('scheme'),
+            'referredBys' => LabOrder::whereNotNull('referred_by')->where('referred_by', '!=', '')
+                ->distinct()->orderBy('referred_by')->pluck('referred_by'),
         ]);
     }
 }

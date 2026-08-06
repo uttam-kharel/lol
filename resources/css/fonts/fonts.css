@@ -1,8 +1,87 @@
+/* ============================================================================
+   Poppins — Latin subset (used for the entire UI)
+   ============================================================================ */
 @font-face {
     font-display: swap;
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 100;
+    src: local('Poppins Thin'), local('Poppins-Thin'), url('../../fonts/poppins/poppins-v24-latin-100.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 200;
+    src: local('Poppins ExtraLight'), local('Poppins-ExtraLight'), url('../../fonts/poppins/poppins-v24-latin-200.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 300;
+    src: local('Poppins Light'), local('Poppins-Light'), url('../../fonts/poppins/poppins-v24-latin-300.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 400;
+    src: local('Poppins Regular'), local('Poppins-Regular'), url('../../fonts/poppins/poppins-v24-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 500;
+    src: local('Poppins Medium'), local('Poppins-Medium'), url('../../fonts/poppins/poppins-v24-latin-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 600;
+    src: local('Poppins SemiBold'), local('Poppins-SemiBold'), url('../../fonts/poppins/poppins-v24-latin-600.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 700;
+    src: local('Poppins Bold'), local('Poppins-Bold'), url('../../fonts/poppins/poppins-v24-latin-700.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 800;
+    src: local('Poppins ExtraBold'), local('Poppins-ExtraBold'), url('../../fonts/poppins/poppins-v24-latin-800.woff2') format('woff2');
+}
+
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 900;
+    src: local('Poppins Black'), local('Poppins-Black'), url('../../fonts/poppins/poppins-v24-latin-900.woff2') format('woff2');
+}
+
+/* ============================================================================
+   Poppins — Devanagari subset (only used for Hindi/Devanagari glyphs)
+   ============================================================================ */
+@font-face {
+    font-display: swap;
+    font-family: 'Poppins';
+    font-style: normal;
+    font-weight: 100;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins Thin'), local('Poppins-Thin'), url('../../fonts/poppins/poppins-v24-devanagari-100.woff2') format('woff2');
 }
 
@@ -11,6 +90,7 @@
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 200;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins ExtraLight'), local('Poppins-ExtraLight'), url('../../fonts/poppins/poppins-v24-devanagari-200.woff2') format('woff2');
 }
 
@@ -19,6 +99,7 @@
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 300;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins Light'), local('Poppins-Light'), url('../../fonts/poppins/poppins-v24-devanagari-300.woff2') format('woff2');
 }
 
@@ -27,15 +108,16 @@
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 400;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins Regular'), local('Poppins-Regular'), url('../../fonts/poppins/poppins-v24-devanagari-400.woff2') format('woff2');
 }
-
 
 @font-face {
     font-display: swap;
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 500;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins Medium'), local('Poppins-Medium'), url('../../fonts/poppins/poppins-v24-devanagari-500.woff2') format('woff2');
 }
 
@@ -44,6 +126,7 @@
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 600;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins SemiBold'), local('Poppins-SemiBold'), url('../../fonts/poppins/poppins-v24-devanagari-600.woff2') format('woff2');
 }
 
@@ -52,6 +135,7 @@
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 700;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins Bold'), local('Poppins-Bold'), url('../../fonts/poppins/poppins-v24-devanagari-700.woff2') format('woff2');
 }
 
@@ -60,6 +144,7 @@
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 800;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins ExtraBold'), local('Poppins-ExtraBold'), url('../../fonts/poppins/poppins-v24-devanagari-800.woff2') format('woff2');
 }
 
@@ -68,5 +153,6 @@
     font-family: 'Poppins';
     font-style: normal;
     font-weight: 900;
+    unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
     src: local('Poppins Black'), local('Poppins-Black'), url('../../fonts/poppins/poppins-v24-devanagari-900.woff2') format('woff2');
 }

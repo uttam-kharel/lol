@@ -47,8 +47,28 @@ class PatientModals extends Component
     // Tracks selected groups in Pending tab
     public array $selectedPendingGroups= [];
 
+    // Sample-collection test search filter
+    public string $searchTest = '';
+
+    /**
+     * When the collection search changes, drop selections for rows that may
+     * no longer be visible so "Print Barcode Sticker" never acts on hidden
+     * groups.
+     */
+    public function updatedSearchTest(): void
+    {
+        $this->selectedPendingGroups = [];
+    }
+
     // Loading flag
     public bool $loading = false;
+
+    // Portal (public patient site) report viewer
+    // The PDF itself is handed to the browser via a JS event, not kept in
+    // component state, so large base64 payloads never bloat the Livewire
+    // snapshot on subsequent commits.
+    public bool  $showPortalReportModal = false;
+    public array $portalReport          = [];
 
     // -----------------------------------------------------------------------
     // Livewire Event Listeners
@@ -124,6 +144,49 @@ class PatientModals extends Component
         $this->verificationData     = [];
         $this->dispatchData         = [];
         $this->labNo                = null;
+        $this->showPortalReportModal = false;
+        $this->portalReport          = [];
+        $this->dispatch('portal-report-clear');
+    }
+
+    /**
+     * Fetch the published report from the public patient portal (lab-reports
+     * API) so staff can see exactly what the patient sees, and show it in a
+     * PDF viewer modal.
+     */
+    public function openPortalReport(): void
+    {
+        if (!$this->labNo) {
+            $this->dispatch('show-toast', ['type' => 'warning', 'message' => 'No lab order open.']);
+            return;
+        }
+
+        $order = \App\Models\LabOrder::where('lab_no', $this->labNo)->first();
+        $hospitalNo = $order?->patient_id !== null ? (string) $order->patient_id : null;
+
+        $result = app(\App\Services\PortalSyncService::class)->fetchReport($this->labNo, $hospitalNo);
+
+        if ($result['success']) {
+            $report = $result['report'];
+            $pdf = $report['pdf_base64'] ?? null;
+            unset($report['pdf_base64']);
+
+            $this->portalReport = $report;
+            $this->showPortalReportModal = true;
+
+            if ($pdf) {
+                $this->dispatch('portal-report-pdf', pdf: $pdf);
+            }
+        } else {
+            $this->dispatch('show-toast', ['type' => 'warning', 'message' => 'Portal report unavailable: '.$result['message']]);
+        }
+    }
+
+    public function closePortalReport(): void
+    {
+        $this->showPortalReportModal = false;
+        $this->portalReport          = [];
+        $this->dispatch('portal-report-clear');
     }
 
     // -----------------------------------------------------------------------
@@ -274,36 +337,66 @@ class PatientModals extends Component
         $user = \App\Models\User::first();
         $userId = auth()->check() ? auth()->id() : $user->id;
 
+        $refService = app(\App\Services\ReferenceRangeService::class);
+        $deltaService = app(\App\Services\DeltaAnalysisService::class);
+
         $updatedSamples = [];
         $data = ($this->activeLabTab === 'verification') ? $this->verificationData : $this->findingsEntryData;
 
         try {
-            foreach ($data['testGroups'] ?? [] as $group) {
-                foreach ($group['tests'] as $test) {
-                    if (empty($test['isHeader']) && isset($test['finding']) && $test['finding'] !== '') {
-                        \App\Models\Finding::updateOrCreate(
-                            [
+            \Illuminate\Support\Facades\DB::transaction(function () use ($data, $refService, $deltaService, $userId, &$updatedSamples) {
+                foreach ($data['testGroups'] ?? [] as $group) {
+                    foreach ($group['tests'] as $test) {
+                        if (empty($test['isHeader']) && isset($test['finding']) && $test['finding'] !== '') {
+                            $param = \App\Models\TestParameter::with('referenceRanges')->find($test['paramId']);
+                            $finding = \App\Models\Finding::firstOrNew([
                                 'sample_id' => $test['sampleId'],
-                                'test_parameter_id' => $test['paramId']
-                            ],
-                            [
+                                'test_parameter_id' => $test['paramId'],
+                            ]);
+
+                            // Resolve range + flag for this patient
+                            $order = \App\Models\LabOrder::where('lab_no', $this->labNo)->with('patient')->first();
+                            $ageYears = $order && $order->patient ? $this->extractAgeYears($order->patient->age) : null;
+                            $range = $param ? $refService->resolveFor($param, $order?->patient?->gender, $ageYears) : null;
+                            $flag = $range ? $refService->flag($test['finding'], $range) : ($test['flag'] ?? 'Normal');
+
+                            // Delta: previous result for same parameter & patient
+                            $previous = ($order && $order->patient && $param)
+                                ? $deltaService->historyFor($order->patient, $param, $finding->id)->first()
+                                : null;
+                            $computed = $deltaService->compute($test['finding'], $previous, $param?->test?->delta_deviation);
+
+                            $finding->fill([
                                 'result_value' => $test['finding'],
+                                'reference_range_id' => $range?->id ?? $test['refRangeId'] ?? null,
+                                'normal_low' => $range?->normal_low ?? $test['normalLow'] ?? null,
+                                'normal_high' => $range?->normal_high ?? $test['normalHigh'] ?? null,
+                                'critical_low' => $range?->critical_low ?? $test['criticalLow'] ?? null,
+                                'critical_high' => $range?->critical_high ?? $test['criticalHigh'] ?? null,
+                                'display_range' => $range?->display_range ?? $test['refRange'] ?? null,
+                                'flag' => $flag,
+                                'abnormal' => $refService->isAbnormal($flag),
+                                'delta_deviation_value' => $computed['deviation'],
+                                'delta_previous' => $computed['previous'],
                                 'entered_by' => $userId,
                                 'entered_at' => now(),
-                            ]
-                        );
-                        $updatedSamples[] = $test['sampleId'];
+                            ])->save();
+
+                            $updatedSamples[] = $test['sampleId'];
+                        }
                     }
                 }
-            }
+
+                if (!empty($updatedSamples)) {
+                    // Mark these samples as 'Finding Entered'
+                    \App\Models\Sample::whereIn('id', array_unique($updatedSamples))
+                        ->where('status', '!=', 'Verified') // Don't downgrade if already verified
+                        ->where('status', '!=', 'Dispatched')
+                        ->update(['status' => 'Finding Entered']);
+                }
+            });
 
             if (!empty($updatedSamples)) {
-                // Mark these samples as 'Finding Entered'
-                \App\Models\Sample::whereIn('id', array_unique($updatedSamples))
-                    ->where('status', '!=', 'Verified') // Don't downgrade if already verified
-                    ->where('status', '!=', 'Dispatched')
-                    ->update(['status' => 'Finding Entered']);
-                
                 $this->dispatch('show-toast', ['type' => 'success', 'message' => 'Findings saved successfully.']);
                 $this->dispatch('refreshPathologyTable');
                 $this->closeLabModal();
@@ -323,19 +416,81 @@ class PatientModals extends Component
         $userId = auth()->check() ? auth()->id() : $user->id;
 
         // Simply marking all samples for this lab order as Verified
-        $order = \App\Models\LabOrder::where('lab_no', $this->labNo)->first();
+        $order = \App\Models\LabOrder::where('lab_no', $this->labNo)
+            ->with([
+                'patient',
+                'samples.test.department',
+                'samples.test.parameters',
+                'samples.findings.enteredBy',
+                'samples.collectedBy',
+            ])
+            ->first();
         if ($order) {
             foreach ($order->samples as $sample) {
-                if ($sample->status === 'Finding Entered' || $sample->status === 'Pending' || $sample->status === 'Collected') {
+                if (in_array($sample->status, ['Finding Entered', 'Pending', 'Collected', 'Hold'])) {
                     $sample->update(['status' => 'Verified']);
                 }
             }
         }
 
         $this->dispatch('show-toast', ['type' => 'success', 'message' => 'Result verification complete.']);
+
+        // Publish the verified report to the public patient portal so the patient
+        // can view their results online. Non-blocking — a failure just toasts.
+        if ($order && $order->patient) {
+            $portalService = app(\App\Services\PortalSyncService::class);
+            $result = $portalService->pushVerifiedReport($order);
+
+            if ($result['success']) {
+                $this->dispatch('show-toast', ['type' => 'success', 'message' => $result['message']]);
+            } else {
+                $this->dispatch('show-toast', ['type' => 'warning', 'message' => 'Verified locally, but portal push failed: ' . $result['message']]);
+            }
+        }
+
         $this->loadAllLabData($this->labNo);
         $this->dispatch('refreshPathologyTable');
         $this->closeLabModal();
+    }
+
+    /**
+     * Hold / release an unverified order.
+     *
+     * Toggles: if any unverified sample is currently 'Hold' the order is
+     * released back to 'Finding Entered'; otherwise every finding-entered
+     * sample is moved to 'Hold' so it leaves the verification queue.
+     * Verify still works on held orders (verifyFindings accepts 'Hold').
+     */
+    public function holdVerification()
+    {
+        $order = \App\Models\LabOrder::where('lab_no', $this->labNo)->with('samples')->first();
+        if (!$order) {
+            $this->dispatch('show-toast', ['type' => 'error', 'message' => 'Order not found.']);
+            return;
+        }
+
+        $samples = $order->samples;
+        $hasHold = $samples->contains(fn($s) => $s->status === 'Hold');
+
+        $count = 0;
+        foreach ($samples as $sample) {
+            if ($hasHold && $sample->status === 'Hold') {
+                $sample->update(['status' => 'Finding Entered']);
+                $count++;
+            } elseif (!$hasHold && in_array($sample->status, ['Finding Entered', 'Pending', 'Collected'])) {
+                $sample->update(['status' => 'Hold']);
+                $count++;
+            }
+        }
+
+        $this->dispatch('show-toast', [
+            'type' => 'success',
+            'message' => $hasHold
+                ? ($count > 0 ? $count . ' test' . ($count > 1 ? 's' : '') . ' released from hold.' : 'Nothing to release.')
+                : ($count > 0 ? $count . ' test' . ($count > 1 ? 's' : '') . ' held for review.' : 'No unverified tests to hold.'),
+        ]);
+        $this->loadAllLabData($this->labNo);
+        $this->dispatch('refreshPathologyTable');
     }
 
     public function previewReport()
@@ -416,89 +571,42 @@ class PatientModals extends Component
         $this->loadAllLabData($this->labNo);
     }
 
+    private function extractAgeYears(?string $age): ?int
+    {
+        if (!$age) return null;
+        preg_match('/(\d+(?:\.\d+)?)/', $age, $m);
+        $value = (float) ($m[1] ?? 0);
+        $type = strtoupper(substr(trim(preg_replace('/\d/', '', $age)), 0, 1));
+        return match ($type) {
+            'D' => (int) ($value / 365),
+            'M' => (int) ($value / 12),
+            default => (int) $value,
+        };
+    }
+
     // -----------------------------------------------------------------------
     // Report Data Generation
     // -----------------------------------------------------------------------
 
     public function generateReportData()
     {
-        $labNo = $this->labNo;
-
         $order = \App\Models\LabOrder::with([
             'patient', 
             'samples.test.department', 
             'samples.test.parameters',
             'samples.findings.enteredBy',
             'samples.collectedBy'
-        ])->where('lab_no', $labNo)->first();
+        ])->where('lab_no', $this->labNo)->first();
 
         if (!$order) {
             return null;
         }
 
-        $patient = $order->patient;
-        
-        $collectedBy = null;
-        $enteredBy = null;
-        $testGroupsHtml = "";
+        $service = app(\App\Services\PortalSyncService::class);
+        $data = $service->reportData($order);
+        $data['testGroupsHtml'] = $service->reportGroupsHtml($data['groups']);
 
-        // Build groups
-        $groups = [];
-        foreach ($order->samples as $sample) {
-            if (!$collectedBy && $sample->collectedBy) $collectedBy = $sample->collectedBy->name;
-            
-            $deptName = $sample->test->department->name ?? 'MISC';
-            if (!isset($groups[$deptName])) $groups[$deptName] = [];
-            
-            $findingsMap = $sample->findings->keyBy('test_parameter_id');
-            foreach ($sample->test->parameters as $param) {
-                $finding = $findingsMap->get($param->id);
-                if ($finding && $finding->enteredBy) {
-                    $enteredBy = $finding->enteredBy->name;
-                }
-                $groups[$deptName][] = [
-                    'test_name' => $sample->test->name,
-                    'param_name' => $param->name,
-                    'is_header' => $param->is_header,
-                    'result' => $finding ? $finding->result_value : '',
-                    'unit' => $param->unit ?? '-',
-                    'ref' => $param->reference_range ?? '-'
-                ];
-            }
-        }
-
-        foreach ($groups as $deptName => $params) {
-            $testGroupsHtml .= "<div class='results-title'>" . htmlspecialchars($deptName) . "</div>";
-            $testGroupsHtml .= "<table class='results-table'><thead><tr><th>Test</th><th>Result</th><th>Units</th><th>Reference Range</th></tr></thead><tbody>";
-            
-            $currentTest = null;
-            foreach ($params as $p) {
-                if ($currentTest !== $p['test_name']) {
-                    $currentTest = $p['test_name'];
-                    $testGroupsHtml .= "<tr><td colspan='4'><b>" . htmlspecialchars($currentTest) . "</b></td></tr>";
-                }
-                if ($p['is_header']) {
-                     $testGroupsHtml .= "<tr><td colspan='4'><i>" . htmlspecialchars($p['param_name']) . "</i></td></tr>";
-                } else {
-                     $testGroupsHtml .= "<tr><td style='padding-left: 15px;'>" . htmlspecialchars($p['param_name']) . "</td><td>" . htmlspecialchars($p['result']) . "</td><td>" . htmlspecialchars($p['unit']) . "</td><td>" . htmlspecialchars($p['ref']) . "</td></tr>";
-                }
-            }
-            $testGroupsHtml .= "</tbody></table>";
-        }
-
-        return [
-            'patientName' => strtoupper($patient->name ?? 'Unknown'),
-            'ageGender' => ($patient->age ?? '-') . 'Y / ' . substr($patient->gender ?? '-', 0, 1),
-            'uhid' => $patient->uhid ?? '-',
-            'referredBy' => $order->referred_by ?: 'Dr. Self',
-            'labNo' => $order->lab_no,
-            'collectedDate' => $order->created_at ? $order->created_at->format('d M Y h:i A') : '-',
-            'reportedDate' => date('d M Y h:i A'),
-            'patientType' => $order->patient_type ?: 'O.P.D.',
-            'testGroupsHtml' => $testGroupsHtml,
-            'reportedBy' => $enteredBy ?: ($collectedBy ?: 'Medical Lab Technician'),
-            'verifiedBy' => Auth::user() ? Auth::user()->name : ($enteredBy ?? 'System Verified'),
-        ];
+        return $data;
     }
 
     // -----------------------------------------------------------------------
