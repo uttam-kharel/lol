@@ -505,6 +505,9 @@ class PatientManager extends Component
                     'success' => $this->portalSyncSuccess,
                     'message' => $this->portalSyncMessage,
                     'patientName' => $this->patientName,
+                    'uhid' => $this->uhid,
+                    'age' => $this->age,
+                    'gender' => $this->gender,
                 ];
             }
         }
@@ -519,6 +522,9 @@ class PatientManager extends Component
             $this->portalSyncSuccess = $portalCreds['success'];
             $this->portalSyncMessage = $portalCreds['message'];
             $this->patientName = $portalCreds['patientName'] ?? $this->patientName;
+            $this->uhid = $portalCreds['uhid'] ?? '';
+            $this->age = $portalCreds['age'] ?? '';
+            $this->gender = $portalCreds['gender'] ?? '';
             $this->showPortalCredentials = true;
         }
     }

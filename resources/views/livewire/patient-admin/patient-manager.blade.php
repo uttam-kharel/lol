@@ -447,57 +447,163 @@
 
     {{-- Portal Credentials Modal --}}
     @if($showPortalCredentials)
-    <div class="modal modal-open" style="background-color: rgba(0,0,0,0.6); backdrop-filter: blur(4px);" wire:key="portal-creds-modal">
-        <div class="modal-box max-w-md p-0 overflow-hidden bg-base-100 rounded-2xl shadow-2xl border border-white/20 font-sans">
-            <div class="px-6 py-4 border-b border-base-200 flex justify-between items-center bg-base-50">
-                <div>
-                    <span class="text-[9px] font-black text-primary uppercase tracking-[0.2em] mb-0.5 block">Patient Portal Access</span>
-                    <h3 class="text-sm font-black text-base-content tracking-tight uppercase">{{ $patientName ?: 'Patient' }}</h3>
+        @php
+            $portalPublicUrl = rtrim((string) (config('services.lab_report.public_url') ?: config('services.lab_report.base_url')), '/');
+            $credPrintFaces = '';
+            foreach ([400, 600, 700] as $cpw) {
+                try {
+                    $credPrintFaces .= "@font-face{font-family:'Poppins';font-weight:{$cpw};src:url('" . \Illuminate\Support\Facades\Vite::asset('resources/fonts/poppins/poppins-v24-latin-' . $cpw . '.woff2') . "') format('woff2')}";
+                } catch (\Throwable $e) {}
+            }
+
+            // Built before @json so the plaintext password stays out of URLs/session
+            $portalSlipData = [
+                'patientName' => $patientName ?: 'Patient',
+                'uhid' => $uhid,
+                'ageGender' => trim(($age ?? '') . ' / ' . ($gender ?? '')),
+                'username' => $portalUsername,
+                'password' => $portalPassword,
+                'portalUrl' => $portalPublicUrl,
+                'date' => now()->format('d M Y, h:i A'),
+            ];
+        @endphp
+
+        {{-- Hidden JSON payload consumed by printPortalCredentials() — keeps the
+             plaintext password out of URLs and the server-side session. --}}
+        <div id="portal-cred-slip" class="hidden" aria-hidden="true"
+             data-json='@json($portalSlipData)'></div>
+
+        <div class="modal modal-open" style="background-color: rgba(0,0,0,0.6); backdrop-filter: blur(4px);" wire:key="portal-creds-modal">
+            <div class="modal-box max-w-md p-0 overflow-hidden bg-base-100 rounded-2xl shadow-2xl border border-white/20 font-sans">
+                <div class="px-6 py-4 border-b border-base-200 flex justify-between items-center bg-base-50">
+                    <div>
+                        <span class="text-[9px] font-black text-primary uppercase tracking-[0.2em] mb-0.5 block">Patient Portal Access</span>
+                        <h3 class="text-sm font-black text-base-content tracking-tight uppercase">{{ $patientName ?: 'Patient' }}</h3>
+                    </div>
+                    <button wire:click="closePortalCredentials" class="btn btn-circle btn-ghost btn-sm hover:bg-base-200 transition-all"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-base-content/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                 </div>
-                <button wire:click="closePortalCredentials" class="btn btn-circle btn-ghost btn-sm hover:bg-base-200 transition-all"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-base-content/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-            </div>
 
-            <div class="p-6 space-y-4">
-                @if($portalSyncSuccess)
-                    <div class="flex items-center gap-2 bg-success/10 text-success px-4 py-3 rounded-xl text-xs font-bold">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                        {{ $portalSyncMessage ?: 'Account created on patient portal.' }}
-                    </div>
-                @else
-                    <div class="flex items-center gap-2 bg-warning/10 text-warning px-4 py-3 rounded-xl text-xs font-bold">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        {{ $portalSyncMessage ?: 'Portal sync pending.' }}
-                    </div>
-                @endif
-
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between bg-base-200/50 border border-base-200 rounded-xl px-4 py-3">
-                        <div>
-                            <span class="text-[9px] font-bold text-base-content/40 uppercase tracking-widest">Username</span>
-                            <p class="text-sm font-black text-base-content tracking-wide">{{ $portalUsername }}</p>
+                <div class="p-6 space-y-4">
+                    @if($portalSyncSuccess)
+                        <div class="flex items-center gap-2 bg-success/10 text-success px-4 py-3 rounded-xl text-xs font-bold">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            {{ $portalSyncMessage ?: 'Account created on patient portal.' }}
                         </div>
-                        <button onclick="navigator.clipboard.writeText('{{ $portalUsername }}')" class="btn btn-xs btn-ghost hover:bg-base-300/50 text-base-content/50 font-bold">Copy</button>
-                    </div>
-                    <div class="flex items-center justify-between bg-base-200/50 border border-base-200 rounded-xl px-4 py-3">
-                        <div>
-                            <span class="text-[9px] font-bold text-base-content/40 uppercase tracking-widest">Password</span>
-                            <p class="text-sm font-black text-base-content tracking-wide">{{ $portalPassword }}</p>
+                    @else
+                        <div class="flex items-center gap-2 bg-warning/10 text-warning px-4 py-3 rounded-xl text-xs font-bold">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            {{ $portalSyncMessage ?: 'Portal sync pending.' }}
                         </div>
-                        <button onclick="navigator.clipboard.writeText('{{ $portalPassword }}')" class="btn btn-xs btn-ghost hover:bg-base-300/50 text-base-content/50 font-bold">Copy</button>
+                    @endif
+
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between bg-base-200/50 border border-base-200 rounded-xl px-4 py-3">
+                            <div>
+                                <span class="text-[9px] font-bold text-base-content/40 uppercase tracking-widest">Username</span>
+                                <p class="text-sm font-black text-base-content tracking-wide">{{ $portalUsername }}</p>
+                            </div>
+                            <button onclick="navigator.clipboard.writeText('{{ $portalUsername }}')" class="btn btn-xs btn-ghost hover:bg-base-300/50 text-base-content/50 font-bold">Copy</button>
+                        </div>
+                        <div class="flex items-center justify-between bg-base-200/50 border border-base-200 rounded-xl px-4 py-3">
+                            <div>
+                                <span class="text-[9px] font-bold text-base-content/40 uppercase tracking-widest">Password</span>
+                                <p class="text-sm font-black text-base-content tracking-wide">{{ $portalPassword }}</p>
+                            </div>
+                            <button onclick="navigator.clipboard.writeText('{{ $portalPassword }}')" class="btn btn-xs btn-ghost hover:bg-base-300/50 text-base-content/50 font-bold">Copy</button>
+                        </div>
                     </div>
-                </div>
 
-                <div class="text-[10px] font-semibold text-base-content/40 leading-relaxed bg-info/5 border border-info/20 rounded-xl px-4 py-3">
-                    Share these credentials with the patient. They log in at the public report site to view their results.
-                </div>
+                    <div class="text-[10px] font-semibold text-base-content/40 leading-relaxed bg-info/5 border border-info/20 rounded-xl px-4 py-3 break-all">
+                        Share these credentials with the patient. They log in at
+                        <span class="text-primary font-bold">{{ $portalPublicUrl }}</span> to view their results.
+                    </div>
 
-                <div class="flex justify-end">
-                    <button wire:click="closePortalCredentials" class="btn btn-primary h-9 min-h-9 px-8 rounded-lg font-bold text-[11px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">Done</button>
+                    <div class="flex items-center justify-between gap-2">
+                        <a href="{{ $portalPublicUrl }}" target="_blank" rel="noopener" class="btn btn-ghost h-9 min-h-9 px-4 rounded-lg font-bold text-[10px] uppercase tracking-widest text-base-content/50 hover:text-primary hover:bg-primary/5 transition-all">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                            Open Portal
+                        </a>
+                        <div class="flex items-center gap-2">
+                            <button onclick="printPortalCredentials()" class="btn btn-ghost border border-base-300 h-9 min-h-9 px-4 rounded-lg font-bold text-[10px] uppercase tracking-widest text-base-content/60 hover:bg-base-200 hover:scale-[1.02] active:scale-95 transition-all">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+                                Print Credentials
+                            </button>
+                            <button wire:click="closePortalCredentials" class="btn btn-primary h-9 min-h-9 px-8 rounded-lg font-bold text-[11px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all">Done</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
     @endif
+
+    <script>
+        window.printPortalCredentials = function () {
+            const host = document.getElementById('portal-cred-slip');
+            if (!host) { return; }
+            let data = {};
+            try { data = JSON.parse(host.getAttribute('data-json') || '{}'); } catch (e) {}
+
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const faces = {!! json_encode($credPrintFaces ?? '') !!};
+
+            const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Patient Portal Credentials — ${esc(data.patientName)}</title>
+<style>
+${faces}
+* { box-sizing: border-box; }
+body { font-family: 'Poppins', sans-serif; font-size: 13px; color: #1f2937; margin: 0; padding: 48px; background: #fff; }
+.slip { max-width: 540px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 14px; padding: 34px; }
+.brand { text-align: center; border-bottom: 2px solid #f05216; padding-bottom: 12px; margin-bottom: 22px; }
+.brand h1 { margin: 0; font-size: 18px; color: #f05216; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; }
+.brand p { margin: 2px 0 0; font-size: 8px; color: #64748b; text-transform: uppercase; letter-spacing: 2px; }
+.brand .doc { margin-top: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #111827; }
+.meta { display: flex; justify-content: space-between; gap: 16px; font-size: 11px; color: #64748b; margin-bottom: 22px; }
+.meta b { color: #111827; font-size: 13px; }
+.portal { background: #fdf4f1; border: 1px solid #fbe3d9; border-radius: 10px; padding: 12px 16px; font-size: 11px; color: #c2410c; font-weight: 600; margin-bottom: 20px; }
+.portal small { display: block; color: #9a3412; font-weight: 400; margin-top: 2px; }
+.field { border: 1px dashed #cbd5e1; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.field .label { font-size: 9px; text-transform: uppercase; letter-spacing: 2px; color: #94a3b8; font-weight: 600; }
+.field .value { font-size: 19px; font-weight: 700; color: #111827; letter-spacing: 1px; margin-top: 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.note { font-size: 10px; color: #94a3b8; line-height: 1.7; border-top: 1px solid #eef2f7; padding-top: 14px; }
+.footer { margin-top: 22px; text-align: center; font-size: 9px; color: #b6c2d1; }
+@media print { body { padding: 0; } .slip { border: none; } .no-print { display: none; } }
+</style>
+</head>
+<body>
+<div class="slip">
+    <div class="brand">
+        <h1>LIS &middot; Health Services</h1>
+        <p>Laboratory Information System</p>
+        <div class="doc">Patient Portal Login Credentials</div>
+    </div>
+    <div class="meta">
+        <span><b>${esc(data.patientName)}</b><br>${esc(data.uhid)} &middot; ${esc(data.ageGender)}</span>
+        <span>Generated<br>${esc(data.date)}</span>
+    </div>
+    <div class="portal">Portal address: ${esc(data.portalUrl)}<small>Visit this address to log in and view lab reports.</small></div>
+    <div class="field"><div class="label">Portal Username</div><div class="value">${esc(data.username)}</div></div>
+    <div class="field"><div class="label">Portal Password</div><div class="value">${esc(data.password)}</div></div>
+    <div class="note">Share these credentials with the patient. Keep them safe — they grant access to laboratory results on the public report site.</div>
+    <div class="footer">This is a computer generated slip and does not require a signature.</div>
+</div>
+<div class="no-print" style="position: fixed; bottom: 20px; right: 20px;">
+    <button onclick="window.print()" style="padding: 10px 20px; background: #f05216; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-family: Poppins, sans-serif;">Print Again</button>
+    <button onclick="window.close()" style="padding: 10px 20px; background: #eee; color: #333; border: none; border-radius: 5px; cursor: pointer; margin-left: 8px; font-family: Poppins, sans-serif;">Close Window</button>
+</div>
+</body>
+</html>`;
+
+            const w = window.open('', '_blank', 'width=720,height=920');
+            if (!w) { alert('Please allow pop-ups to print the credentials.'); return; }
+            w.document.write(html);
+            w.document.close();
+            w.focus();
+            setTimeout(() => w.print(), 350);
+        };
+    </script>
 
     {{-- Billing Modal --}}
     <div class="modal {{ $showBillingModal ? 'modal-open' : '' }}" style="background-color: rgba(0,0,0,0.6); backdrop-filter: blur(4px);">

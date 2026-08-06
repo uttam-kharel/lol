@@ -25,6 +25,12 @@ use Illuminate\Support\Str;
  */
 class PortalSyncService
 {
+    /** Last connection error, used when every candidate URL is unreachable. */
+    private string $lastError = '';
+
+    /** Base URL that actually answered the last request (for building links). */
+    private string $lastBaseUrl = '';
+
     private function baseUrl(): string
     {
         return rtrim((string) config('services.lab_report.base_url', ''), '/');
@@ -37,7 +43,87 @@ class PortalSyncService
 
     public function isConfigured(): bool
     {
-        return $this->baseUrl() !== '' && $this->token() !== '';
+        // Requires an explicit base URL (or explicit fallback) — an unconfigured
+        // install must not silently start hitting docker-internal addresses.
+        return $this->token() !== ''
+            && ($this->baseUrl() !== '' || rtrim((string) config('services.lab_report.fallback_url', ''), '/') !== '');
+    }
+
+    /**
+     * Base URLs tried in order when talking to the public portal. The
+     * configured URL always wins; the side-by-side fallbacks (host.docker.
+     * internal + the Docker bridge gateways) keep sync working when the LIS
+     * and the portal run on the same machine, even if the configured LAN IP
+     * has gone stale. The fallbacks are only added when something is
+     * explicitly configured, so a bare install stays "not configured".
+     */
+    private function candidateBaseUrls(): array
+    {
+        $candidates = [];
+        $primary = $this->baseUrl();
+        if ($primary !== '') {
+            $candidates[] = $primary;
+        }
+        $explicitFallback = rtrim((string) config('services.lab_report.fallback_url', ''), '/');
+        if ($explicitFallback !== '') {
+            $candidates[] = $explicitFallback;
+        }
+
+        if ($candidates !== []) {
+            foreach ([
+                'http://host.docker.internal:8000',
+                'http://172.18.0.1:8000',
+                'http://172.17.0.1:8000',
+            ] as $fb) {
+                if (!in_array($fb, $candidates, true)) {
+                    $candidates[] = $fb;
+                }
+            }
+        }
+
+        return $candidates;
+    }
+
+    private function lastError(): string
+    {
+        return $this->lastError !== '' ? $this->lastError : 'portal unreachable';
+    }
+
+    /**
+     * Send a request to the portal. Tries every candidate base URL and returns
+     * the first actual response (any HTTP status means the portal was reached).
+     * Only connection-level failures fall through to the next candidate.
+     * Fallback attempts get a short timeout so a hanging primary can never
+     * stall a synchronous registration save for long. Returns null when every
+     * candidate is unreachable.
+     */
+    private function requestToPortal(string $method, string $path, array $payload = [], int $timeout = 15): ?\Illuminate\Http\Client\Response
+    {
+        $this->lastError = '';
+        $this->lastBaseUrl = '';
+
+        foreach ($this->candidateBaseUrls() as $index => $base) {
+            // The primary gets the full timeout; fallbacks get at most 5s so
+            // the whole chain can never block for more than ~15s.
+            $attemptTimeout = $index === 0 ? $timeout : min($timeout, 5);
+            try {
+                $request = Http::timeout($attemptTimeout)->withHeaders(['token' => $this->token()]);
+                $response = $method === 'GET'
+                    ? $request->get($base.'/'.$path)
+                    : $request->post($base.'/'.$path, $payload);
+                $this->lastBaseUrl = $base;
+                return $response;
+            } catch (\Throwable $e) {
+                $this->lastError = $e->getMessage();
+            }
+        }
+        return null;
+    }
+
+    /** Base URL that answered the most recent request (for public links). */
+    private function answeredBaseUrl(): string
+    {
+        return $this->lastBaseUrl !== '' ? $this->lastBaseUrl : $this->baseUrl();
     }
 
     // -----------------------------------------------------------------------
@@ -78,28 +164,26 @@ class PortalSyncService
             $this->ensurePortalAccount($patient);
         }
 
-        try {
-            $response = Http::timeout(15)
-                ->withHeaders(['token' => $this->token()])
-                ->post($this->baseUrl().'/api/patient', [
-                    'user_name' => $patient->portal_username,
-                    'name' => $patient->name,
-                    'email' => $patient->email,
-                    'mobile' => $patient->phone,
-                    'password' => $password !== '' ? $password : null,
-                ]);
+        $response = $this->requestToPortal('POST', 'api/patient', [
+            'user_name' => $patient->portal_username,
+            'name' => $patient->name,
+            'email' => $patient->email,
+            'mobile' => $patient->phone,
+            'password' => $password !== '' ? $password : null,
+        ]);
 
-            if ($response->successful()) {
-                $patient->update(['portal_synced_at' => now()]);
-                return ['success' => true, 'message' => 'Patient portal account synced.'];
-            }
-
-            Log::warning('Portal patient sync failed', ['status' => $response->status(), 'body' => $response->body()]);
-            return ['success' => false, 'message' => 'Portal sync failed (HTTP '.$response->status().').'];
-        } catch (\Throwable $e) {
-            Log::warning('Portal patient sync error: '.$e->getMessage());
-            return ['success' => false, 'message' => 'Portal sync error: '.$e->getMessage()];
+        if ($response === null) {
+            Log::warning('Portal patient sync error: '.$this->lastError());
+            return ['success' => false, 'message' => 'Portal sync error: '.$this->lastError()];
         }
+
+        if ($response->successful()) {
+            $patient->update(['portal_synced_at' => now()]);
+            return ['success' => true, 'message' => 'Patient portal account synced.'];
+        }
+
+        Log::warning('Portal patient sync failed', ['status' => $response->status(), 'body' => $response->body()]);
+        return ['success' => false, 'message' => 'Portal sync failed (HTTP '.$response->status().').'];
     }
 
     // -----------------------------------------------------------------------
@@ -193,20 +277,23 @@ class PortalSyncService
 
             $pdf = $this->renderPdf($order);
 
-            $response = Http::timeout(60)
-                ->withHeaders(['token' => $this->token()])
-                ->post($this->baseUrl().'/api/report', [
-                    'hospital_no' => (string) $patient->id,   // numeric identity (portal requirement)
-                    'user_name' => $patient->portal_username, // keep same account for login
-                    'name' => $patient->name,
-                    'email' => $patient->email,
-                    'bill_no' => $order->bill_no,
-                    'bill_date' => optional($order->bill_date)->format('Y-m-d'),
-                    'lab_no' => $order->lab_no,
-                    'report' => base64_encode($pdf),
-                    'password' => $password !== '' ? $password : null,
-                    'sms' => config('services.lab_report.sms', 'N'),
-                ]);
+            $response = $this->requestToPortal('POST', 'api/report', [
+                'hospital_no' => (string) $patient->id,   // numeric identity (portal requirement)
+                'user_name' => $patient->portal_username, // keep same account for login
+                'name' => $patient->name,
+                'email' => $patient->email,
+                'bill_no' => $order->bill_no,
+                'bill_date' => optional($order->bill_date)->format('Y-m-d'),
+                'lab_no' => $order->lab_no,
+                'report' => base64_encode($pdf),
+                'password' => $password !== '' ? $password : null,
+                'sms' => config('services.lab_report.sms', 'N'),
+            ], 60);
+
+            if ($response === null) {
+                Log::warning('Portal report push error: '.$this->lastError());
+                return ['success' => false, 'message' => 'Portal push error: '.$this->lastError()];
+            }
 
             if ($response->successful()) {
                 $order->update(['portal_pushed_at' => now()]);
@@ -244,14 +331,17 @@ class PortalSyncService
         }
 
         try {
-            $url = $this->baseUrl().'/api/report/'.urlencode($labNo);
+            $path = 'api/report/'.urlencode($labNo);
             if ($hospitalNo !== null && $hospitalNo !== '') {
-                $url .= '?hospital_no='.urlencode($hospitalNo);
+                $path .= '?hospital_no='.urlencode($hospitalNo);
             }
 
-            $response = Http::timeout(30)
-                ->withHeaders(['token' => $this->token()])
-                ->get($url);
+            $response = $this->requestToPortal('GET', $path);
+
+            if ($response === null) {
+                Log::warning('Portal report fetch error: '.$this->lastError());
+                return ['success' => false, 'message' => 'Portal fetch error: '.$this->lastError()];
+            }
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -266,7 +356,7 @@ class PortalSyncService
                         'bill_date' => $data['bill_date'] ?? null,
                         'published_at' => $data['published_at'] ?? null,
                         'pdf_base64' => $data['pdf_base64'] ?? null,
-                        'public_url' => isset($data['public_url']) ? $this->baseUrl().$data['public_url'] : null,
+                        'public_url' => isset($data['public_url']) ? $this->answeredBaseUrl().$data['public_url'] : null,
                     ],
                 ];
             }

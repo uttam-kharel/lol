@@ -66,6 +66,10 @@ return [
 
     'lab_report' => [
         'base_url' => env('LAB_REPORT_BASE_URL'),
+        'fallback_url' => env('LAB_REPORT_FALLBACK_URL'),
+        // Patient-facing address shown on printed credential slips. Falls back
+        // to base_url when not set (same host, port 8000 side-by-side).
+        'public_url' => env('LAB_REPORT_PUBLIC_URL'),
         'api_token' => env('LAB_REPORT_API_TOKEN'),
         'sms' => env('LAB_REPORT_SMS', 'N'),
     ],

@@ -26,7 +26,8 @@ use Carbon\Carbon;
  *    gender/age reference ranges — the relational test → parameter → range
  *    structure used by the findings entry, flags and delta analysis
  *  - a Delta Analysis sidebar item
- *  - 3 repeat visits for a demo patient so delta analysis has real trends
+ *  - 3-5 repeat visits for EVERY patient so delta analysis has real trends
+ *    (anaemia, diabetes, lipid, thyroid and recovery storylines per patient)
  *
  * Everything is idempotent (firstOrCreate / updateOrCreate) so re-running
  * `make setup` or `db:seed` is safe.
@@ -130,6 +131,68 @@ class LabSystemSeeder extends Seeder
             ['test_id' => $fbs->id, 'name' => 'GLUCOSE FASTING'],
             ['unit' => 'mg/dl', 'order_index' => 1, 'is_header' => false]
         );
+
+        // ── Lipid Profile ──
+        $lipid = Test::updateOrCreate(
+            ['name' => 'Lipid Profile'],
+            [
+                'department_id' => $biochemistry->id,
+                'group_id'      => $routine->id,
+                'unit'          => 'See parameters',
+                'method'        => 'Enzymatic Colorimetric',
+                'default_price' => 800,
+                'result_type'   => 'numeric',
+                'decimal_precision' => 1,
+                'show_flag'     => true,
+                'delta_deviation' => 12,
+            ]
+        );
+        $oldLipidParams = TestParameter::where('test_id', $lipid->id)->pluck('id');
+        Finding::whereIn('test_parameter_id', $oldLipidParams)->delete();
+        TestParameter::where('test_id', $lipid->id)->delete();
+        $lipidPanel = [
+            ['name' => 'TOTAL CHOLESTEROL', 'unit' => 'mg/dl', 'order_index' => 1],
+            ['name' => 'TRIGLYCERIDES',     'unit' => 'mg/dl', 'order_index' => 2],
+            ['name' => 'HDL CHOLESTEROL',   'unit' => 'mg/dl', 'order_index' => 3],
+            ['name' => 'LDL CHOLESTEROL',   'unit' => 'mg/dl', 'order_index' => 4],
+            ['name' => 'VLDL',              'unit' => 'mg/dl', 'order_index' => 5],
+        ];
+        foreach ($lipidPanel as $param) {
+            TestParameter::firstOrCreate(
+                ['test_id' => $lipid->id, 'name' => $param['name']],
+                ['unit' => $param['unit'], 'order_index' => $param['order_index'], 'is_header' => false]
+            );
+        }
+
+        // ── Thyroid Function Test (TFT) ──
+        $tft = Test::updateOrCreate(
+            ['name' => 'Thyroid Function Test (TFT)'],
+            [
+                'department_id' => $biochemistry->id,
+                'group_id'      => $routine->id,
+                'unit'          => 'See parameters',
+                'method'        => 'CLIA',
+                'default_price' => 1200,
+                'result_type'   => 'numeric',
+                'decimal_precision' => 2,
+                'show_flag'     => true,
+                'delta_deviation' => 25,
+            ]
+        );
+        $oldTftParams = TestParameter::where('test_id', $tft->id)->pluck('id');
+        Finding::whereIn('test_parameter_id', $oldTftParams)->delete();
+        TestParameter::where('test_id', $tft->id)->delete();
+        $tftPanel = [
+            ['name' => 'T3',  'unit' => 'ng/dl',   'order_index' => 1],
+            ['name' => 'T4',  'unit' => 'µg/dl',   'order_index' => 2],
+            ['name' => 'TSH', 'unit' => 'µIU/ml',  'order_index' => 3],
+        ];
+        foreach ($tftPanel as $param) {
+            TestParameter::firstOrCreate(
+                ['test_id' => $tft->id, 'name' => $param['name']],
+                ['unit' => $param['unit'], 'order_index' => $param['order_index'], 'is_header' => false]
+            );
+        }
     }
 
     private function seedReferenceRanges(): void
@@ -171,6 +234,30 @@ class LabSystemSeeder extends Seeder
             ],
             'GLUCOSE FASTING' => [
                 ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 70, 'normal_high' => 110, 'critical_low' => 40, 'critical_high' => 400, 'display_range' => '70-110 mg/dl', 'name' => 'All Ages'],
+            ],
+            'TOTAL CHOLESTEROL' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 140, 'normal_high' => 200, 'critical_high' => 320, 'display_range' => '140-200 mg/dl', 'name' => 'All Ages'],
+            ],
+            'TRIGLYCERIDES' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 60, 'normal_high' => 160, 'critical_high' => 500, 'display_range' => '60-160 mg/dl', 'name' => 'All Ages'],
+            ],
+            'HDL CHOLESTEROL' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 40, 'normal_high' => 60, 'critical_low' => 25, 'display_range' => '40-60 mg/dl', 'name' => 'All Ages'],
+            ],
+            'LDL CHOLESTEROL' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 60, 'normal_high' => 130, 'critical_high' => 240, 'display_range' => '60-130 mg/dl', 'name' => 'All Ages'],
+            ],
+            'VLDL' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 10, 'normal_high' => 40, 'display_range' => '10-40 mg/dl', 'name' => 'All Ages'],
+            ],
+            'T3' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 80, 'normal_high' => 200, 'display_range' => '80-200 ng/dl', 'name' => 'All Ages'],
+            ],
+            'T4' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 5.0, 'normal_high' => 12.0, 'display_range' => '5.0-12.0 µg/dl', 'name' => 'All Ages'],
+            ],
+            'TSH' => [
+                ['gender' => 'Both', 'age_from' => 0, 'age_to' => 150, 'normal_low' => 0.4, 'normal_high' => 4.5, 'critical_low' => 0.05, 'critical_high' => 20, 'display_range' => '0.4-4.5 µIU/ml', 'name' => 'All Ages'],
             ],
         ];
 
@@ -215,17 +302,15 @@ class LabSystemSeeder extends Seeder
     }
 
     /**
-     * Create repeat visits for a demo patient so delta analysis shows trends.
+     * Create repeat visits for EVERY patient so delta analysis shows trends.
+     * Each patient gets 3-5 dated visits with clinically consistent value
+     * drifts (anaemia, diabetes, lipid disturbance, thyroid drift, recovery)
+     * plus stable filler parameters so every panel parameter has a sparkline.
      */
     private function seedDeltaHistory(): void
     {
-        // Idempotent: only seed the demo trend history once.
-        if (LabOrder::where('bill_no', 'like', 'DELTA-%')->exists()) {
-            return;
-        }
-
-        $patient = Patient::first();
-        if (!$patient) {
+        $patients = Patient::orderBy('id')->get();
+        if ($patients->isEmpty()) {
             return;
         }
 
@@ -234,50 +319,154 @@ class LabSystemSeeder extends Seeder
         $deltaService = app(DeltaAnalysisService::class);
         $labNoService = app(LabNumberService::class);
 
-        // The panels created in ensurePanels()
-        $cbc = Test::where('name', 'Complete Blood Count (CBC)')->first();
-        $glucose = Test::where('name', 'Fasting Blood Sugar (FBS)')->first();
-
-        if (!$cbc && !$glucose) {
+        $tests = array_filter([
+            'CBC'   => Test::where('name', 'Complete Blood Count (CBC)')->first(),
+            'FBS'   => Test::where('name', 'Fasting Blood Sugar (FBS)')->first(),
+            'LIPID' => Test::where('name', 'Lipid Profile')->first(),
+            'TFT'   => Test::where('name', 'Thyroid Function Test (TFT)')->first(),
+        ]);
+        if (!$tests) {
             return;
         }
 
-        // Three visits over the past 6 weeks with drifting values
-        $visits = [
-            ['daysAgo' => 42, 'values' => ['HAEMOGLOBIN' => '13.2', 'TOTAL LEUCOCYTE COUNT(TLC)' => '8200', 'NEUTROPHIL' => '62', 'LYMPHOCYTE' => '28', 'MONOCYTE' => '5', 'EOSINOPHIL' => '3', 'BASOPHIL' => '1', 'RBC' => '4.4', 'PCV' => '40', 'MCV' => '82', 'GLUCOSE FASTING' => '95']],
-            ['daysAgo' => 21, 'values' => ['HAEMOGLOBIN' => '11.8', 'TOTAL LEUCOCYTE COUNT(TLC)' => '9800', 'NEUTROPHIL' => '70', 'LYMPHOCYTE' => '22', 'MONOCYTE' => '4', 'EOSINOPHIL' => '2', 'BASOPHIL' => '1', 'RBC' => '4.1', 'PCV' => '37', 'MCV' => '84', 'GLUCOSE FASTING' => '128']],
-            ['daysAgo' => 7,  'values' => ['HAEMOGLOBIN' => '10.9', 'TOTAL LEUCOCYTE COUNT(TLC)' => '12300', 'NEUTROPHIL' => '78', 'LYMPHOCYTE' => '16', 'MONOCYTE' => '3', 'EOSINOPHIL' => '2', 'BASOPHIL' => '1', 'RBC' => '3.9', 'PCV' => '34', 'MCV' => '85', 'GLUCOSE FASTING' => '158']],
+        // Per-patient clinical storylines (keyed by the demo patient names).
+        // Each value series holds one value per visit, oldest → newest. Any
+        // patient without an entry falls back to stable values with a gentle
+        // drift so everyone still has a delta trend to show.
+        $stories = [
+            'Tara Ghatani' => [
+                'daysAgo' => [70, 49, 28, 14, 3],
+                'series'  => [
+                    'HAEMOGLOBIN'                 => [12.9, 12.4, 11.7, 10.9, 10.1],
+                    'TOTAL LEUCOCYTE COUNT(TLC)'  => [6800, 8100, 9900, 12700, 15400],
+                    'NEUTROPHIL'                  => [57, 63, 69, 75, 80],
+                    'LYMPHOCYTE'                  => [32, 28, 24, 19, 15],
+                    'GLUCOSE FASTING'             => [94, 98, 101, 106, 109],
+                ],
+            ],
+            'Aruna Tandukar' => [
+                'daysAgo' => [60, 45, 30, 15, 2],
+                'series'  => [
+                    'GLUCOSE FASTING'             => [116, 133, 152, 178, 204],
+                    'HAEMOGLOBIN'                 => [12.6, 12.3, 12.0, 11.7, 11.4],
+                    'TOTAL LEUCOCYTE COUNT(TLC)'  => [7400, 7600, 7900, 8100, 8300],
+                ],
+            ],
+            'Nisha Magar' => [
+                'daysAgo' => [55, 36, 18, 4],
+                'series'  => [
+                    'TOTAL CHOLESTEROL'           => [196, 214, 231, 248],
+                    'TRIGLYCERIDES'               => [128, 152, 176, 198],
+                    'HDL CHOLESTEROL'             => [44, 42, 39, 37],
+                    'LDL CHOLESTEROL'             => [126, 142, 158, 172],
+                    'GLUCOSE FASTING'             => [88, 92, 97, 103],
+                ],
+            ],
+            'Nabina Shrestha' => [
+                'daysAgo' => [62, 40, 20, 5],
+                'series'  => [
+                    'TSH'                         => [2.8, 4.9, 7.6, 11.8],
+                    'T3'                          => [122, 112, 104, 94],
+                    'T4'                          => [7.9, 7.0, 6.1, 5.3],
+                    'GLUCOSE FASTING'             => [98, 106, 115, 126],
+                ],
+            ],
+            'Sewak Raj Karki' => [
+                'daysAgo' => [45, 30, 18, 8, 1],
+                'series'  => [
+                    'GLUCOSE FASTING'             => [168, 149, 128, 108, 94],
+                    'HAEMOGLOBIN'                 => [13.8, 14.4, 14.9, 15.3, 15.6],
+                    'TOTAL LEUCOCYTE COUNT(TLC)'  => [12100, 10400, 8900, 7700, 7200],
+                    'NEUTROPHIL'                  => [78, 72, 66, 60, 56],
+                ],
+            ],
         ];
 
-        foreach ($visits as $i => $visit) {
+        foreach ($patients as $patient) {
+            // Idempotent per patient — re-running the seeder never duplicates.
+            if (LabOrder::where('patient_id', $patient->id)->where('bill_no', 'like', 'DELTA-%')->exists()) {
+                continue;
+            }
+
+            $this->createDeltaHistory(
+                $patient,
+                $user,
+                $refService,
+                $deltaService,
+                $labNoService,
+                $tests,
+                $stories[$patient->name] ?? null
+            );
+        }
+    }
+
+    /**
+     * Seed N dated visits for one patient (oldest → newest) so every finding
+     * gets a computed delta against the previous visit's result.
+     */
+    private function createDeltaHistory(
+        Patient $patient,
+        ?\App\Models\User $user,
+        ReferenceRangeService $refService,
+        DeltaAnalysisService $deltaService,
+        LabNumberService $labNoService,
+        array $tests,
+        ?array $story
+    ): void {
+        $series = $story['series'] ?? [];
+        $visits = $story['daysAgo'] ?? [];
+        $visitCount = max(count($visits), $series ? max(array_map('count', $series)) : 0, 3);
+
+        $stable = $this->stableBaseValues($patient);
+        $ageYears = (int) preg_replace('/\D/', '', $patient->age ?? '0');
+
+        for ($v = 0; $v < $visitCount; $v++) {
+            $daysAgo = $visits[$v] ?? ($visitCount - $v) * 7;
+            $when = Carbon::now()->subDays($daysAgo);
+
+            // Story values first; stable base + gentle drift fills the rest so
+            // every parameter has a small sparkline even when not in the story.
+            $values = [];
+            foreach ($series as $param => $vals) {
+                if (isset($vals[$v])) {
+                    $values[$param] = (string) $vals[$v];
+                }
+            }
+            foreach ($stable as $param => $base) {
+                if (!isset($values[$param])) {
+                    $mid = ($visitCount - 1) / 2;
+                    $drift = ($v - $mid) * 0.012;
+                    $jitter = (($v * 7) % 5 - 2) * 0.4;
+                    $values[$param] = (string) round($base * (1 + $drift) + $jitter, 1);
+                }
+            }
+
             $order = LabOrder::create([
                 'lab_no'       => $labNoService->next('lab_order'),
                 'patient_id'   => $patient->id,
-                'bill_no'      => 'DELTA-' . str_pad((string) ($i + 1), 5, '0', STR_PAD_LEFT),
-                'bill_date'    => Carbon::now()->subDays($visit['daysAgo'])->setTime(9, 0),
+                'bill_no'      => 'DELTA-' . str_pad((string) ($patient->id * 100 + $v + 1), 5, '0', STR_PAD_LEFT),
+                'bill_date'    => $when->copy()->setTime(9, 0),
                 'referred_by'  => 'Dr. SHARAD PANTHI',
                 'patient_type' => 'GEN',
                 'patient_from' => 'OP',
             ]);
 
-            $tests = collect([$cbc, $glucose])->filter();
             foreach ($tests as $test) {
                 $sample = Sample::create([
-                    'lab_order_id' => $order->id,
-                    'test_id'      => $test->id,
-                    'specimen_type'=> $test->name === $cbc?->name ? 'EDTA' : 'Serum',
-                    'status'       => 'Verified',
-                    'collected_by' => $user?->id,
-                    'collected_at' => Carbon::now()->subDays($visit['daysAgo'])->setTime(9, 15),
+                    'lab_order_id'  => $order->id,
+                    'test_id'       => $test->id,
+                    'specimen_type' => $test->name === 'Complete Blood Count (CBC)' ? 'EDTA' : 'Serum',
+                    'status'        => 'Verified',
+                    'collected_by'  => $user?->id,
+                    'collected_at'  => $when->copy()->setTime(9, 15),
                 ]);
 
                 foreach ($test->parameters as $param) {
-                    if ($param->is_header || !isset($visit['values'][$param->name])) {
+                    if ($param->is_header || !isset($values[$param->name])) {
                         continue;
                     }
 
-                    $value = (string) $visit['values'][$param->name];
-                    $ageYears = (int) preg_replace('/\D/', '', $patient->age ?? '0');
+                    $value = $values[$param->name];
                     $range = $refService->resolveFor($param, $patient->gender, $ageYears);
                     $flag = $refService->flag($value, $range);
 
@@ -289,27 +478,57 @@ class LabSystemSeeder extends Seeder
                         ->orderByDesc('entered_at')
                         ->first();
 
-                    $computed = $deltaService->compute($value, $previous);
+                    $computed = $deltaService->compute($value, $previous, $test->delta_deviation);
 
                     Finding::create([
-                        'sample_id'           => $sample->id,
-                        'test_parameter_id'   => $param->id,
-                        'reference_range_id'  => $range?->id,
-                        'normal_low'          => $range?->normal_low,
-                        'normal_high'         => $range?->normal_high,
-                        'critical_low'        => $range?->critical_low,
-                        'critical_high'       => $range?->critical_high,
-                        'display_range'       => $range?->display_range,
-                        'result_value'        => $value,
-                        'flag'                => $flag,
-                        'abnormal'            => $refService->isAbnormal($flag),
+                        'sample_id'            => $sample->id,
+                        'test_parameter_id'    => $param->id,
+                        'reference_range_id'   => $range?->id,
+                        'normal_low'           => $range?->normal_low,
+                        'normal_high'          => $range?->normal_high,
+                        'critical_low'         => $range?->critical_low,
+                        'critical_high'        => $range?->critical_high,
+                        'display_range'        => $range?->display_range,
+                        'result_value'         => $value,
+                        'flag'                 => $flag,
+                        'abnormal'             => $refService->isAbnormal($flag),
                         'delta_deviation_value'=> $computed['deviation'],
-                        'delta_previous'      => $computed['previous'],
-                        'entered_by'          => $user?->id,
-                        'entered_at'          => Carbon::now()->subDays($visit['daysAgo'])->setTime(10, 0),
+                        'delta_previous'       => $computed['previous'],
+                        'entered_by'           => $user?->id,
+                        'entered_at'           => $when->copy()->setTime(10, 0),
                     ]);
                 }
             }
         }
+    }
+
+    /**
+     * Gender-aware normal base values used to fill parameters that aren't part
+     * of a patient's storyline (so every parameter still has a gentle trend).
+     */
+    private function stableBaseValues(Patient $patient): array
+    {
+        $male = $patient->gender === 'Male';
+        return [
+            'HAEMOGLOBIN'                 => $male ? 15.2 : 13.0,
+            'TOTAL LEUCOCYTE COUNT(TLC)'  => 7200,
+            'NEUTROPHIL'                  => 60,
+            'LYMPHOCYTE'                  => 30,
+            'MONOCYTE'                    => 4,
+            'EOSINOPHIL'                  => 3,
+            'BASOPHIL'                    => 1,
+            'RBC'                         => $male ? 5.1 : 4.5,
+            'PCV'                         => $male ? 45 : 40,
+            'MCV'                         => 85,
+            'GLUCOSE FASTING'             => 92,
+            'TOTAL CHOLESTEROL'           => 182,
+            'TRIGLYCERIDES'               => 128,
+            'HDL CHOLESTEROL'             => 46,
+            'LDL CHOLESTEROL'             => 108,
+            'VLDL'                        => 26,
+            'T3'                          => 118,
+            'T4'                          => 7.6,
+            'TSH'                         => 2.4,
+        ];
     }
 }
