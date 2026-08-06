@@ -42,29 +42,6 @@ class PaymentGatewayTest extends TestCase
         $this->assertContains('Cash', $methods);
     }
 
-    public function test_esewa_initiate_returns_form_payload_when_enabled(): void
-    {
-        config([
-            'services.payment.esewa.enabled' => true,
-            'services.payment.esewa.merchant_code' => 'EPAYTEST',
-        ]);
-
-        $order = $this->order();
-        $result = app(PaymentService::class)->initiate($order, PaymentService::ESEWA, 500);
-
-        $this->assertTrue($result['success']);
-        $this->assertStringContainsString('/epay/main', $result['form_action']);
-        $this->assertSame('500', $result['fields']['amt']);
-        $this->assertSame($order->bill_no, $result['fields']['pid']);
-        $this->assertArrayHasKey('su', $result['fields']);
-
-        // State persisted at initiate so the callback can verify with the
-        // real amount (see test_esewa_verify_uses_status_endpoint).
-        $this->assertSame('eSewa', $order->fresh()->payment_method);
-        $this->assertSame('Pending', $order->fresh()->payment_status);
-        $this->assertSame(500.0, (float) $order->fresh()->paid_amount);
-    }
-
     public function test_khalti_initiate_redirects_and_persists_pidx(): void
     {
         config([
@@ -142,24 +119,6 @@ class PaymentGatewayTest extends TestCase
         $this->assertSame('Pending', $order->fresh()->payment_status);
     }
 
-    public function test_esewa_verify_uses_status_endpoint(): void
-    {
-        config([
-            'services.payment.esewa.enabled' => true,
-            'services.payment.esewa.merchant_code' => 'EPAYTEST',
-        ]);
-
-        Http::fake(['*transection_status*' => Http::response('<response><response_code>Success</response_code></response>')]);
-
-        $order = $this->order();
-        $order->update(['payment_ref' => 'REF123', 'paid_amount' => 500, 'payment_status' => 'Pending']);
-
-        $result = app(PaymentService::class)->verify($order, PaymentService::ESEWA);
-
-        $this->assertTrue($result['paid']);
-        $this->assertSame('Paid', $order->fresh()->payment_status);
-    }
-
     public function test_disabled_gateway_is_rejected_gracefully(): void
     {
         $order = $this->order();
@@ -195,21 +154,4 @@ class PaymentGatewayTest extends TestCase
         $this->assertSame('TRX-999', $order->fresh()->payment_ref);
     }
 
-    public function test_billing_modal_renders_esewa_handoff_form(): void
-    {
-        $patient = $this->patient();
-
-        \Livewire\Livewire::test(\App\Livewire\PatientAdmin\BillingManager::class)
-            ->set('showBilling', true)
-            ->set('billingPatientId', $patient->id)
-            ->set('gatewayResult', [
-                'success' => true,
-                'form_action' => 'https://uat.esewa.com.np/epay/main',
-                'fields' => ['amt' => '500', 'pid' => 'BL-10001', 'scd' => 'EPAYTEST'],
-                'message' => 'Proceeding to eSewa...',
-            ])
-            ->assertSee('lis-esewa-form')
-            ->assertSee('https://uat.esewa.com.np/epay/main')
-            ->assertSee('Proceeding to eSewa...');
-    }
 }

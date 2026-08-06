@@ -78,23 +78,12 @@ class BillingController extends Controller
     }
 
     /**
-     * Gateway callback (Khalti return URL / eSewa success URL). Verifies the
+     * Gateway callback (Khalti return URL / IME Pay success URL). Verifies the
      * payment and marks the order paid when the provider confirms it.
      */
     public function paymentCallback(Request $request, LabOrder $labOrder, string $method)
     {
         $service = app(PaymentService::class);
-
-        // eSewa passes the gateway ref as ?refId= — it is only set at the
-        // callback, so a bare GET simply fails the verify below (no paid flag
-        // is ever flipped without a gateway reference).
-        if ($method === 'eSewa') {
-            $ref = $request->query('refId');
-            if (!$ref) {
-                return $this->statusView($labOrder, $method, false, 'eSewa did not return a reference — payment not confirmed.');
-            }
-            $labOrder->update(['payment_ref' => $ref]);
-        }
 
         // IME Pay returns with ?RefId= / ?TokenId= / ?TransactionId=. The
         // order already holds the initiate-time TokenId, so the callback MUST

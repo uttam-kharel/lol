@@ -59,9 +59,16 @@ class TestSetup extends Component
     {
         $this->activeTab = $tab;
         $this->resetFields();
-        if ($tab !== 'ranges') {
-            $this->selectedParameterId = null;
-        }
+        // Keep the chosen parameter when returning to the Ranges tab so the
+        // table re-appears instantly; only clear it when explicitly reset.
+        $this->loadData();
+    }
+
+    public function clearParameterForRanges()
+    {
+        $this->selectedParameterId = null;
+        $this->resetRangeFields();
+        $this->loadData();
     }
 
     public function loadData()
@@ -87,10 +94,11 @@ class TestSetup extends Component
     }
 
     public $selectedParameterId = null;
+    public $rangeSearch = '';
 
     public function selectParameterForRanges($parameterId)
     {
-        $this->selectedParameterId = $parameterId;
+        $this->selectedParameterId = $parameterId ?: null;
         $this->resetRangeFields();
         $this->loadData();
     }

@@ -231,13 +231,11 @@
         });
     }
 
+    // Chart.js is bundled in resources/js/app.js (window.Chart) — no CDN fallback needed.
     function loadChartJs(callback) {
         if (window.Chart) { callback(); return; }
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
-        script.onload = callback;
-        script.onerror = () => console.error('[Dashboard] Failed to load Chart.js');
-        document.head.appendChild(script);
+        // Extremely unlikely: bundled script not yet evaluated. Retry briefly.
+        setTimeout(() => loadChartJs(callback), 100);
     }
 
     function initDashboardChart() {

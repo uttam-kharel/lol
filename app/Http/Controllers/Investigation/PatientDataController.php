@@ -204,10 +204,12 @@ class PatientDataController extends Controller
                     ];
                 }
                 
+                // Workflow: Sample Collection → Finding Entry directly.
+                // There is no separate 'Department Received' ('DR') stage —
+                // collected samples are immediately ready for findings entry.
                 $newStatus = match($sample->status) {
                     'Verified' => 'Verified',
                     'Finding Entered' => 'Entered',
-                    'Collected' => 'DR',
                     default => 'Pending'
                 };
 
@@ -235,7 +237,6 @@ class PatientDataController extends Controller
             }
             
             $base['findingsEntry'] = [
-                'department' => 'Department Received',
                 'testGroups' => $testGroups
             ];
             
@@ -309,19 +310,24 @@ class PatientDataController extends Controller
             default => null,
         };
 
-        // Real test counts per department (all time — counts the menu, not period).
-        $testCount = [];
-        foreach (['HAEMATOLOGY', 'BIOCHEMISTRY', 'SEROLOGY', 'IMMUNOLOGY'] as $dept) {
-            $count = \App\Models\Test::whereHas('department', fn ($q) => $q->where('name', $dept))->count();
-            $withResults = \App\Models\Test::whereHas('department', fn ($q) => $q->where('name', $dept))
-                ->whereHas('parameters.findings')
-                ->count();
-            $testCount[] = [
-                'name' => $dept,
-                'val'  => $count,
-                'trend' => $count > 0 ? (int) round($withResults / $count * 100) . '%' : '0%',
-            ];
-        }
+        // Real test counts per department — every department in the catalog,
+        // with the share of its tests that already have results (percentages
+        // are computed from live findings, never faked).
+        $testCount = \App\Models\TestDepartment::withCount('tests')
+            ->get()
+            ->map(function ($dept) {
+                $count = $dept->tests_count;
+                $withResults = \App\Models\Test::where('department_id', $dept->id)
+                    ->whereHas('parameters.findings')
+                    ->count();
+                return [
+                    'name'  => $dept->name,
+                    'val'   => $count,
+                    'trend' => $count > 0 ? (int) round($withResults / $count * 100) . '%' : '0%',
+                ];
+            })
+            ->sortByDesc('val')
+            ->values();
 
         // Real lifecycle counts for the selected period, split by patient source.
         $seriesData = fn (string $from) => [
@@ -360,7 +366,9 @@ class PatientDataController extends Controller
             ->get()
             ->map(function ($s) {
                 $v = $s->verifications->sortByDesc('verified_at')->first();
-                return $v ? max(0, $v->verified_at->diffInMinutes($s->collected_at) / 60) : null;
+                // Carbon 3 diffInMinutes() is signed — use abs() so a
+                // verification after collection yields a positive duration.
+                return $v ? abs($v->verified_at->diffInMinutes($s->collected_at) / 60) : null;
             })
             ->filter()
             ->pipe(fn ($c) => $c->isEmpty() ? null : round($c->avg(), 1));

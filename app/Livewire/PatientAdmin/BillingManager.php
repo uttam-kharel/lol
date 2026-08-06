@@ -14,7 +14,7 @@ use Livewire\WithPagination;
 /**
  * Counter-style billing: shows ALL patients (searchable) with a quick Bill
  * action, test selection with live price totals, a Nepali payment gateway
- * (Cash / Khalti / eSewa / IME Pay) and a dynamic QR for the printed bill.
+ * (Cash / Khalti / IME Pay) and a dynamic QR for the printed bill.
  */
 class BillingManager extends Component
 {

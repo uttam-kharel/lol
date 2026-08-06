@@ -406,7 +406,7 @@
     <div class="algo">
         <div class="algo-head"><h3>7.4 · Nepali Payment Gateway Integration</h3><span class="tag">TOKEN EXCHANGE</span></div>
         <div class="chips"><span class="chip">Category: Secure API handshake</span><span class="chip file">File: app/Http/Controllers/BillingController.php</span></div>
-        <p>Billing switches between <b>Cash, QR and Nepali gateways</b> (eSewa / Khalti / IME Pay style token exchange): the LIS requests a payment token, the gateway redirects the customer, and the callback re-verifies server-side by matching the gateway's echoed reference id before marking the order <b>Paid</b>. No order is ever marked paid on the client's word alone.</p>
+        <p>Billing switches between <b>Cash, QR and Nepali gateways</b> (Khalti / IME Pay style token exchange): the LIS requests a payment token, the gateway redirects the customer, and the callback re-verifies server-side by matching the gateway's echoed reference id before marking the order <b>Paid</b>. No order is ever marked paid on the client's word alone.</p>
     </div>
 </div>
 

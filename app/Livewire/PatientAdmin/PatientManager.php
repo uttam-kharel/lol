@@ -26,6 +26,7 @@ class PatientManager extends Component
     public $isTG = false;
     public $patientName = ''; // Calculated or combined
     public $age = '';
+    public $ageUnit = 'Y';
     public $gender = 'M';
     public $phone = '';
     public $email = '';
@@ -134,6 +135,103 @@ class PatientManager extends Component
         $this->netPayable = $this->registrationFee + $this->opdCharge;
     }
 
+    // -----------------------------------------------------------------------
+    // Age ⇄ DOB auto-calculation
+    // -----------------------------------------------------------------------
+
+    /**
+     * Typing an age immediately derives the AD date of birth (and a BS hint).
+     * Supports "35", "35 Y", "2 M", "10 D" formats. A bare number uses the
+     * selected YRS/MOS/DYS unit.
+     */
+    public function updatedAge($value)
+    {
+        $this->age = $this->normalizeAge($value);
+        // Bare number + unit select → "35" + MOS becomes 35M.
+        if (preg_match('/^\d+(\.\d+)?$/', $this->age) && in_array($this->ageUnit, ['Y', 'M', 'D'])) {
+            $this->age .= $this->ageUnit;
+        }
+        $this->dobAD = $this->ageToDobAd($this->age) ?: $this->dobAD;
+    }
+
+    /** Changing the YRS/MOS/DYS unit recomputes the derived DOB. */
+    public function updatedAgeUnit($value)
+    {
+        if ($this->age !== '') {
+            $this->updatedAge($this->age);
+        }
+    }
+
+    /**
+     * Picking a date of birth derives the age back ("35Y 4M" style).
+     */
+    public function updatedDobAd($value)
+    {
+        $this->dobAD = $value;
+        $derived = $this->dobAdToAge($value);
+        if ($derived !== null) {
+            $this->age = $derived;
+        }
+    }
+
+    /** Normalize "35 ", "35 YRS", "2M" etc. to "35Y" / "2M" / "10D". */
+    private function normalizeAge(?string $age): string
+    {
+        $age = trim((string) $age);
+        if ($age === '') {
+            return '';
+        }
+        if (!preg_match('/^(\d+(?:\.\d+)?)\s*([YMDymd])?$/', $age, $m)) {
+            return $age;
+        }
+        $unit = strtoupper(($m[2] ?? '') ?: 'Y');
+        return $m[1] . $unit;
+    }
+
+    /** "35Y" → Y-m-d of 35 years ago (or null when age is empty/invalid). */
+    private function ageToDobAd(?string $age): ?string
+    {
+        if (!preg_match('/^(\d+(?:\.\d+)?)\s*([YMDymd])?$/', trim((string) $age), $m)) {
+            return null;
+        }
+        $value = (float) $m[1];
+        $unit = strtoupper(($m[2] ?? '') ?: 'Y');
+
+        return match ($unit) {
+            'D' => now()->subDays((int) round($value))->format('Y-m-d'),
+            'M' => now()->subMonths((int) round($value))->format('Y-m-d'),
+            default => now()->subYears((int) round($value))->format('Y-m-d'),
+        };
+    }
+
+    /** "2020-03-15" → "6Y 4M" (null when empty/invalid). */
+    private function dobAdToAge(?string $dob): ?string
+    {
+        if (!$dob) {
+            return null;
+        }
+        try {
+            $dobDate = Carbon::parse($dob);
+            $now = Carbon::now();
+            if ($dobDate->isFuture()) {
+                return null;
+            }
+            // Carbon 3 diffIn*() return signed floats — floor to whole units.
+            $years = (int) floor($dobDate->diffInYears($now));
+            $months = (int) floor($dobDate->copy()->addYears($years)->diffInMonths($now));
+            if ($years >= 1) {
+                return $years . 'Y' . ($months > 0 ? ' ' . $months . 'M' : '');
+            }
+            if ($months >= 1) {
+                return $months . 'M';
+            }
+            $days = (int) floor($dobDate->copy()->addMonths($months)->diffInDays($now));
+            return max(0, $days) . 'D';
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     public function updatedScheme($value)
     {
         if ($value === 'INS') {
@@ -186,6 +284,9 @@ class PatientManager extends Component
         $this->mlcType = $patient->mlc_type;
         $this->isTG = $patient->is_tg;
         $this->dobBS = $patient->dob_bs;
+        $this->dobAD = $patient->dob_ad ? $patient->dob_ad->format('Y-m-d') : '';
+        $this->isRealDOB = $patient->is_real_dob;
+        $this->maritalStatus = $patient->marital_status;
         $this->scheme = $patient->scheme;
         $this->opdCharge = $patient->opd_charge;
         $this->portalUsername = $patient->portal_username ?? '';
@@ -274,14 +375,36 @@ class PatientManager extends Component
         $this->patientName = ($this->title . ' ' . $this->firstName . ' ' . $this->lastName);
 
         $rules = [
-            'firstName' => 'required|string|max:100',
-            'lastName' => 'required|string|max:100',
-            'age' => 'required|string|max:10',
-            'gender' => 'required|in:M,F,O',
-            'phone' => 'nullable|string|max:20',
+            'firstName' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\-.\'’]+$/u'],
+            'lastName' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\-.\'’]+$/u'],
+            'age' => ['required', 'string', 'max:10', 'regex:/^\d+(\.\d+)?\s*[YMDymd]?$/'],
+            'gender' => ['required', 'in:M,F,O'],
+            'phone' => ['nullable', 'string', 'regex:/^[+\d\s\-()]{7,20}$/'],
+            'email' => ['nullable', 'email', 'max:100'],
+            'dobAD' => ['nullable', 'date', 'before_or_equal:today'],
+            'dobBS' => ['nullable', 'string', 'max:20'],
+            'wardNo' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'relativeContact' => ['nullable', 'string', 'regex:/^[+\d\s\-()]{7,20}$/'],
+            'portalPassword' => ['nullable', 'string', 'min:6', 'max:64'],
         ];
 
-        $this->validate($rules);
+        $messages = [
+            'firstName.required' => 'First name is required.',
+            'firstName.regex' => 'First name can only contain letters.',
+            'lastName.required' => 'Last name is required.',
+            'lastName.regex' => 'Last name can only contain letters.',
+            'age.required' => 'Age is required.',
+            'age.regex' => 'Age must be a number, e.g. 35, 35Y, 2M, 10D.',
+            'gender.required' => 'Please select a gender.',
+            'phone.regex' => 'Phone number looks invalid.',
+            'email.email' => 'Email address is invalid.',
+            'dobAD.date' => 'Date of birth is invalid.',
+            'dobAD.before_or_equal' => 'Date of birth cannot be in the future.',
+            'wardNo.integer' => 'Ward number must be a whole number.',
+            'portalPassword.min' => 'Portal password must be at least 6 characters.',
+        ];
+
+        $this->validate($rules, $messages);
 
         if (!$this->isEditing && empty($this->uhid)) {
             $nextId = (Patient::max('id') ?? 1000) + 1;
@@ -314,6 +437,9 @@ class PatientManager extends Component
                 'relative_contact' => $this->relativeContact,
                 'scheme' => $this->scheme,
                 'dob_bs' => $this->dobBS,
+                'dob_ad' => $this->dobAD ?: null,
+                'is_real_dob' => (bool) $this->isRealDOB,
+                'marital_status' => $this->maritalStatus,
                 'is_tg' => $this->isTG,
                 'is_mlc' => $this->isMLC,
                 'mlc_type' => $this->mlcType,
@@ -486,6 +612,7 @@ class PatientManager extends Component
         $this->lastName = '';
         $this->patientName = '';
         $this->age = '';
+        $this->ageUnit = 'Y';
         $this->phone = '';
         $this->email = '';
         $this->gender = 'M';

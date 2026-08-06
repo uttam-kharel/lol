@@ -1,5 +1,5 @@
 <div class="animate-fade-in flex flex-col h-full overflow-hidden gap-2 relative bg-base-200/30 p-2 font-sans" 
-     x-data="{ mode: @entangle('mode'), showFilters: @entangle('showFilters'), activeTab: @entangle('activeTab') }"
+     x-data="{ mode: @entangle('mode'), showFilters: @entangle('showFilters'), activeTab: @entangle('activeTab'), showPortal: false }"
      x-init="
         window.addEventListener('print-bill', event => {
             const url = event.detail.url;
@@ -243,6 +243,8 @@
                                 <input type="text" wire:model="firstName" placeholder="First Name" class="input input-sm border-base-300 flex-1 h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content focus:border-primary transition-all {{ $errors->has('firstName') ? 'border-error' : '' }}">
                                 <input type="text" wire:model="lastName" placeholder="Last Name" class="input input-sm border-base-300 flex-1 h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content focus:border-primary transition-all {{ $errors->has('lastName') ? 'border-error' : '' }}">
                             </div>
+                            @error('firstName') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
+                            @error('lastName') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
                         </div>
                         <div class="group">
                             <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Biological Sex</label>
@@ -251,70 +253,104 @@
                             </select>
                         </div>
                         <div class="group">
-                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Age Details</label>
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Age Details *</label>
                             <div class="flex gap-1.5">
-                                <input type="text" wire:model="age" placeholder="0" class="input input-sm border-base-300 flex-1 h-8 min-h-8 rounded-lg text-[11px] font-bold text-primary focus:border-primary transition-all {{ $errors->has('age') ? 'border-error' : '' }}">
-                                <select class="select select-sm border-none bg-base-200 w-16 h-8 min-h-8 rounded-lg text-[9px] font-bold">
-                                    <option>YRS</option><option>MOS</option><option>DYS</option>
+                                <input type="text" wire:model.live.debounce.300ms="age" placeholder="35" inputmode="numeric"
+                                       class="input input-sm border-base-300 flex-1 h-8 min-h-8 rounded-lg text-[11px] font-bold text-primary focus:border-primary transition-all {{ $errors->has('age') ? 'border-error' : '' }}">
+                                <select wire:model="ageUnit" class="select select-sm border-base-200 bg-base-200 w-16 h-8 min-h-8 rounded-lg text-[9px] font-bold">
+                                    <option value="Y">YRS</option><option value="M">MOS</option><option value="D">DYS</option>
                                 </select>
                             </div>
+                            @error('age') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
+                            <p class="text-[9px] font-semibold text-base-content/30 mt-1 px-1">e.g. 35, 2M, 10D — DOB auto-fills below</p>
                         </div>
                         <div class="group lg:col-span-1">
                             <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Primary Contact *</label>
                             <div class="relative">
                                 <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-base-content/30">+977</span>
-                                <input type="text" wire:model="phone" class="input input-sm border-base-300 w-full h-8 min-h-8 pl-10 rounded-lg text-[11px] font-semibold text-base-content focus:border-primary transition-all">
+                                <input type="text" wire:model="phone" inputmode="tel" class="input input-sm border-base-300 w-full h-8 min-h-8 pl-10 rounded-lg text-[11px] font-semibold text-base-content focus:border-primary transition-all {{ $errors->has('phone') ? 'border-error' : '' }}">
                             </div>
+                            @error('phone') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
                         <div class="group">
                             <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Email ID</label>
-                            <input type="email" wire:model="email" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
+                            <input type="email" wire:model="email" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white {{ $errors->has('email') ? 'border-error' : '' }}">
+                            @error('email') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
                         </div>
                         <div class="group">
-                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">DOB (Nepalese Calendar)</label>
-                            <input type="text" wire:model="dobBS" placeholder="YYYY-MM-DD" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">DOB (AD — auto from age)</label>
+                            <input type="date" wire:model.live.debounce.300ms="dobAD" max="{{ now()->format('Y-m-d') }}"
+                                   class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white {{ $errors->has('dobAD') ? 'border-error' : '' }}">
+                            @error('dobAD') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
                         </div>
-                         <div class="group">
+                        <div class="group">
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">DOB (Nepali BS)</label>
+                            <input type="text" wire:model="dobBS" placeholder="YYYY-MM-DD (BS)" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                        <div class="group">
                             <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Marital Status</label>
                             <select wire:model="maritalStatus" class="select select-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
                                 <option value="">- SELECT STATUS -</option>
                                 @foreach($maritalStatuses as $s) <option value="{{ $s }}">{{ strtoupper($s) }}</option> @endforeach
                             </select>
                         </div>
-                    </div>
-
-                    <div class="flex items-center gap-3 mt-8 mb-2">
-                        <div class="h-px flex-1 bg-primary/10"></div>
-                        <span class="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Portal Login (Patient Result Site)</span>
-                        <div class="h-px flex-1 bg-primary/10"></div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div class="group">
-                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Portal Username</label>
-                            @if($isEditing)
-                                {{-- Read-only on edit: renaming would orphan the portal account's existing reports --}}
-                                <input type="text" wire:model="portalUsername" disabled placeholder="Auto from phone" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/40 bg-base-200">
-                            @else
-                                <input type="text" wire:model="portalUsername" placeholder="Auto from phone" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
-                            @endif
-                        </div>
-                        <div class="group">
-                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Portal Password</label>
-                            <div class="flex gap-1.5">
-                                <input type="text" wire:model="portalPassword" placeholder="Auto-generated" class="input input-sm border-base-300 flex-1 h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
-                                @if($isEditing)
-                                    <button wire:click="regeneratePortalPassword" title="Generate new password" class="btn btn-sm h-8 min-h-8 px-3 rounded-lg border border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 font-bold text-[10px] uppercase tracking-widest">Regen</button>
-                                @endif
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Is this a real date of birth?</label>
+                            <div class="flex items-center gap-3 h-8 px-1">
+                                <label class="flex items-center gap-1.5 text-[10px] font-bold text-base-content/60 cursor-pointer">
+                                    <input type="radio" wire:model="isRealDOB" value="1" class="radio radio-xs radio-primary" /> Real DOB
+                                </label>
+                                <label class="flex items-center gap-1.5 text-[10px] font-bold text-base-content/60 cursor-pointer">
+                                    <input type="radio" wire:model="isRealDOB" value="0" class="radio radio-xs radio-primary" /> Approximate
+                                </label>
                             </div>
                         </div>
-                        <div class="group">
-                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Note</label>
-                            <div class="text-[10px] font-semibold text-base-content/40 bg-base-200/50 rounded-lg px-3 py-2 h-8 flex items-center">
-                                Patient uses these at the public report site.
+                    </div>
+
+                    {{-- Portal login — collapsed by default; credentials are auto-generated --}}
+                    <div class="mt-8 border border-base-200 rounded-2xl overflow-hidden">
+                        <button type="button" @click="showPortal = !showPortal"
+                                class="w-full flex items-center justify-between px-4 py-3 bg-base-100 hover:bg-base-200/50 transition-colors">
+                            <div class="flex items-center gap-2.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-primary/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                <span class="text-[10px] font-bold text-base-content/60 uppercase tracking-[0.2em]">Patient Portal Login <span class="text-base-content/30 normal-case">(optional — auto-generated)</span></span>
+                            </div>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-base-content/30 transition-transform duration-200" :class="showPortal ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+
+                        <div x-show="showPortal" x-collapse class="border-t border-base-200 bg-base-50/40 p-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div class="group">
+                                    <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Portal Username</label>
+                                    @if($isEditing)
+                                        {{-- Read-only on edit: renaming would orphan the portal account's existing reports --}}
+                                        <input type="text" wire:model="portalUsername" disabled placeholder="Auto from phone" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/40 bg-base-200">
+                                    @else
+                                        <input type="text" wire:model="portalUsername" placeholder="Auto from phone" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
+                                    @endif
+                                </div>
+                                <div class="group">
+                                    <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Portal Password</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" wire:model="portalPassword" placeholder="Auto-generated" class="input input-sm border-base-300 flex-1 h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white {{ $errors->has('portalPassword') ? 'border-error' : '' }}">
+                                        @if($isEditing)
+                                            <button wire:click="regeneratePortalPassword" title="Generate new password" class="btn btn-sm h-8 min-h-8 px-3 rounded-lg border border-primary/30 text-primary bg-primary/5 hover:bg-primary/10 font-bold text-[10px] uppercase tracking-widest">Regen</button>
+                                        @endif
+                                    </div>
+                                    @error('portalPassword') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="group">
+                                    <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Note</label>
+                                    <div class="text-[10px] font-semibold text-base-content/40 bg-base-200/50 rounded-lg px-3 py-2 h-8 flex items-center">
+                                        Leave blank — generated &amp; shown after save.
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -348,7 +384,8 @@
                         </div>
                         <div class="group">
                             <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Ward No</label>
-                            <input type="number" wire:model="wardNo" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white">
+                            <input type="number" min="0" max="999" wire:model="wardNo" class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white {{ $errors->has('wardNo') ? 'border-error' : '' }}">
+                            @error('wardNo') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 </div>

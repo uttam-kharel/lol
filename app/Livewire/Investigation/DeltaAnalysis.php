@@ -35,22 +35,68 @@ class DeltaAnalysis extends Component
     /**
      * Every patient, newest activity first. Typing in the search box narrows
      * the list; otherwise the full registry is shown so you can pick anyone.
+     * Each row carries live per-patient stats (findings count, last result
+     * date, latest value, risk level) so the list is informative at a glance.
      */
     public function getPatientsProperty()
     {
-        return Patient::query()
+        $patients = Patient::query()
             ->withCount('labOrders')
             ->when(strlen($this->search) >= 2, function ($q) {
                 $q->where(function ($q) {
-                    $q->where('uhid', 'ilike', '%' . $this->search . '%')
-                      ->orWhere('name', 'ilike', '%' . $this->search . '%')
-                      ->orWhere('phone', 'ilike', '%' . $this->search . '%');
+                    $q->where('uhid', 'like', '%' . $this->search . '%')
+                      ->orWhere('name', 'like', '%' . $this->search . '%')
+                      ->orWhere('phone', 'like', '%' . $this->search . '%');
                 });
             })
             ->orderByDesc('lab_orders_count')
             ->orderBy('name')
             ->take(250)
             ->get();
+
+        // Latest finding per patient (findings → samples → lab_orders).
+        // DB-agnostic: fetch the newest finding id per patient (ids are
+        // monotonic), then hydrate those rows. Avoids Postgres-only
+        // DISTINCT ON so the same query runs on SQLite in tests.
+        $latestIds = Finding::query()
+            ->join('samples', 'samples.id', '=', 'findings.sample_id')
+            ->join('lab_orders', 'lab_orders.id', '=', 'samples.lab_order_id')
+            ->whereNotNull('findings.result_value')
+            ->where('findings.result_value', '!=', '')
+            ->whereIn('lab_orders.patient_id', $patients->pluck('id'))
+            ->selectRaw('lab_orders.patient_id, MAX(findings.id) as max_id')
+            ->groupBy('lab_orders.patient_id')
+            ->get()
+            ->pluck('max_id');
+
+        $latest = Finding::query()
+            ->selectRaw('lab_orders.patient_id, findings.result_value, findings.entered_at, test_parameters.name AS parameter_name')
+            ->join('samples', 'samples.id', '=', 'findings.sample_id')
+            ->join('lab_orders', 'lab_orders.id', '=', 'samples.lab_order_id')
+            ->leftJoin('test_parameters', 'test_parameters.id', '=', 'findings.test_parameter_id')
+            ->whereIn('findings.id', $latestIds)
+            ->get()
+            ->keyBy('patient_id');
+
+        // Findings count per patient.
+        $counts = Finding::query()
+            ->join('samples', 'samples.id', '=', 'findings.sample_id')
+            ->join('lab_orders', 'lab_orders.id', '=', 'samples.lab_order_id')
+            ->whereNotNull('findings.result_value')
+            ->where('findings.result_value', '!=', '')
+            ->whereIn('lab_orders.patient_id', $patients->pluck('id'))
+            ->selectRaw('lab_orders.patient_id, count(*) as total')
+            ->groupBy('lab_orders.patient_id')
+            ->pluck('total', 'patient_id');
+
+        return $patients->map(function ($patient) use ($latest, $counts) {
+            $l = $latest->get($patient->id);
+            $patient->findings_count = (int) ($counts->get($patient->id) ?? 0);
+            $patient->latest_result = $l?->result_value;
+            $patient->latest_result_date = $l?->entered_at?->format('d M Y');
+            $patient->latest_parameter = $l?->parameter_name;
+            return $patient;
+        });
     }
 
     /**

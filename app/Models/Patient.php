@@ -16,6 +16,8 @@ class Patient extends Model
 
     protected $casts = [
         'dob' => 'date',
+        'dob_ad' => 'date',
+        'is_real_dob' => 'boolean',
     ];
 
     public function labOrders()

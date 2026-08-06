@@ -42,6 +42,8 @@
                             <th class="px-4 py-3">Age / Gender</th>
                             <th class="px-4 py-3">Phone</th>
                             <th class="px-4 py-3 text-center">Visits</th>
+                            <th class="px-4 py-3 text-center">Findings</th>
+                            <th class="px-4 py-3">Last Result</th>
                             <th class="px-4 py-3 text-right">Action</th>
                         </tr>
                     </thead>
@@ -64,6 +66,19 @@
                                         {{ $patient->lab_orders_count }} visit{{ $patient->lab_orders_count === 1 ? '' : 's' }}
                                     </span>
                                 </td>
+                                <td class="px-4 py-2.5 text-center">
+                                    <span class="badge {{ $patient->findings_count > 0 ? 'badge-secondary badge-outline' : 'badge-ghost' }} badge-sm text-[9px] font-black uppercase tracking-wider">
+                                        {{ $patient->findings_count }} result{{ $patient->findings_count === 1 ? '' : 's' }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2.5">
+                                    @if($patient->latest_result !== null)
+                                        <div class="text-xs font-black text-base-content truncate max-w-[120px]">{{ $patient->latest_result }} <span class="text-base-content/40 font-semibold">{{ $patient->latest_parameter }}</span></div>
+                                        <div class="text-[9px] font-bold text-base-content/40 uppercase tracking-widest mt-0.5">{{ $patient->latest_result_date }}</div>
+                                    @else
+                                        <span class="text-[10px] font-semibold text-base-content/25">No results yet</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-2.5 text-right">
                                     <button wire:click="selectPatient({{ $patient->id }})"
                                             class="btn btn-sm btn-primary rounded-lg text-[10px] font-bold uppercase tracking-widest gap-1.5 shadow-sm hover:shadow-md hover:-translate-y-px transition-all">
@@ -74,7 +89,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-16 text-center">
+                                <td colspan="7" class="px-4 py-16 text-center">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 mx-auto mb-3 opacity-30 text-base-content/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                                     <div class="text-xs font-bold text-base-content/30 uppercase tracking-widest">No patients match "{{ $search }}"</div>
                                     <div class="text-[10px] font-semibold text-base-content/25 mt-1">Try a UHID, name, or phone number</div>
@@ -305,10 +320,10 @@
     @endif
 
     @assets
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
-        document.addEventListener('livewire:init', () => {
-            let retries = 0;
+        // Chart.js is bundled in resources/js/app.js (window.Chart) — no CDN
+        // dependency, so graphs render on first paint without a page reload.
+        const deltaRender = () => {
             let lastSignature = null;
 
             const buildDeltaCharts = () => {
@@ -405,12 +420,7 @@
             };
 
             const render = () => {
-                if (typeof Chart === 'undefined') {
-                    // Give the CDN plenty of time on a hard reload before giving up.
-                    if (retries++ < 40) setTimeout(render, 250);
-                    return;
-                }
-                retries = 0;
+                if (typeof Chart === 'undefined') return;
 
                 // Rebuild only when the underlying data actually changed, otherwise
                 // every Livewire commit would destroy/recreate the charts (flicker +
@@ -450,9 +460,14 @@
                 });
             };
 
+            return render;
+        };
+
+        document.addEventListener('livewire:init', () => {
+            const render = deltaRender();
             Livewire.hook('commit', ({ succeed }) => succeed(() => setTimeout(render, 60)));
             document.addEventListener('livewire:navigated', () => setTimeout(render, 150));
-            setTimeout(render, 150);
+            setTimeout(render, 60);
         });
     </script>
     @endassets

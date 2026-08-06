@@ -58,13 +58,79 @@
                     <div class="text-[10px] font-bold text-base-content/40 mt-0.5">Gender &amp; age-specific normal and critical ranges — used for flagging results and delta analysis.</div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <select wire:change="selectParameterForRanges($event.target.value)"
-                            class="select select-sm select-bordered h-8 min-h-8 rounded-lg text-[11px] font-bold border-base-200 w-64 focus:ring-2 focus:ring-primary/20 focus:border-primary/40">
-                        <option value="">— Choose a test parameter —</option>
-                        @foreach($allParameters as $param)
-                            <option value="{{ $param->id }}" {{ $selectedParameterId == $param->id ? 'selected' : '' }}>{{ $param->test->name ?? '' }} · {{ $param->name }}</option>
-                        @endforeach
-                    </select>
+                    {{-- Searchable parameter picker (grouped by test, shows range count) --}}
+                    <div class="relative w-72"
+                         x-data="{ open: false, q: '', selectedId: @entangle('selectedParameterId'),
+                             params: @js($allParameters->map(fn ($p) => [
+                                 'id' => $p->id,
+                                 'test' => $p->test->name ?? 'Unassigned',
+                                 'name' => $p->name,
+                                 'ranges' => $p->referenceRanges->count(),
+                             ])->values()),
+                             get selected() { return this.params.find(p => p.id == this.selectedId); },
+                             get groups() {
+                                 const s = this.q.trim().toLowerCase();
+                                 const filtered = this.params.filter(p => !s || (p.test + ' ' + p.name).toLowerCase().includes(s));
+                                 const map = {};
+                                 filtered.forEach(p => { (map[p.test] = map[p.test] || []).push(p); });
+                                 return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
+                             } }"
+                         @click.outside="open = false">
+                        <button type="button" @click="open = !open"
+                                class="select select-sm select-bordered h-8 min-h-8 rounded-lg text-[11px] font-bold border-base-200 w-full focus:ring-2 focus:ring-primary/20 focus:border-primary/40 flex items-center justify-between gap-2 pr-2">
+                            @if($selectedParameterId)
+                                <span class="shrink-0" @click.stop="$wire.clearParameterForRanges()" title="Clear selection">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-base-content/40 hover:text-error transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                                </span>
+                            @endif
+                            <span class="truncate {{ $selectedParameterId ? '' : 'text-base-content/40' }}">
+                                <template x-if="selected">
+                                    <span x-text="selected.test + ' · ' + selected.name"></span>
+                                </template>
+                                <template x-if="!selected">
+                                    <span>— Choose a test parameter —</span>
+                                </template>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-base-content/40 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                        </button>
+
+                        <div x-show="open" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+                             x-cloak
+                             class="absolute z-50 mt-1.5 w-full rounded-xl border border-base-200 bg-base-100 shadow-xl shadow-base-300/30 overflow-hidden">
+                            <div class="p-2 border-b border-base-200/70 bg-base-200/30">
+                                <div class="relative">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-base-content/30" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                                    <input type="text" x-model="q" placeholder="Search parameter or test..."
+                                           class="w-full h-8 pl-9 pr-3 rounded-lg bg-base-100 border border-base-200 text-[11px] font-bold focus:ring-2 focus:ring-primary/20 focus:border-primary/40 outline-none placeholder:text-base-content/30" />
+                                </div>
+                            </div>
+                            <div class="max-h-64 overflow-y-auto scrollbar-thin scrollbar-thumb-base-200 scrollbar-track-transparent p-1">
+                                <template x-for="[test, items] in groups" :key="test">
+                                    <div class="mb-0.5">
+                                        <div class="px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-primary/60">
+                                            <span x-text="test"></span>
+                                            <span class="text-base-content/25" x-text="'(' + items.length + ')'"></span>
+                                        </div>
+                                        <template x-for="p in items" :key="p.id">
+                                            <button type="button" @click="open = false; $wire.selectParameterForRanges(p.id)"
+                                                    class="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-left hover:bg-primary/10 transition-colors group/opt">
+                                                <span class="flex items-center gap-2 min-w-0">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3 text-primary/50 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                                                    <span class="text-[11px] font-bold text-base-content/80 group-hover/opt:text-primary truncate" x-text="p.name"></span>
+                                                </span>
+                                                <span class="shrink-0" x-show="p.ranges > 0">
+                                                    <span class="badge badge-ghost border-base-300 text-[8px] font-black h-4 px-2 rounded-md" x-text="p.ranges + ' range' + (p.ranges === 1 ? '' : 's')"></span>
+                                                </span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </template>
+                                <div x-show="groups.length === 0" class="text-center py-8 opacity-40 italic text-[10px] font-bold uppercase tracking-widest">
+                                    No parameters match
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     @if($selectedParameterId)
                         <button wire:click="createRange" onclick="range_modal.showModal()" class="btn btn-primary btn-sm h-8 min-h-8 rounded-lg text-[10px] font-black uppercase tracking-widest px-4 shadow-lg shadow-primary/20 gap-1.5">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>

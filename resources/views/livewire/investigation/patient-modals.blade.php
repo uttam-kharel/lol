@@ -529,38 +529,66 @@
                                             </td>
                                         </tr>
                                         @else
-                                        <tr class="hover:bg-base-50 transition-colors group">
+                                        <tr class="hover:bg-base-50 transition-colors group"
+                                            x-data="{
+                                                value: @js($test['finding'] ?? ''),
+                                                showFlag: @js(!empty($test['showFlag'])),
+                                                nl: @js(($test['normalLow'] ?? '') !== '' ? (float) $test['normalLow'] : null),
+                                                nh: @js(($test['normalHigh'] ?? '') !== '' ? (float) $test['normalHigh'] : null),
+                                                cl: @js(($test['criticalLow'] ?? '') !== '' ? (float) $test['criticalLow'] : null),
+                                                ch: @js(($test['criticalHigh'] ?? '') !== '' ? (float) $test['criticalHigh'] : null),
+                                                // Same rules as ReferenceRangeService::flag() — instant, no server round-trip.
+                                                get flag() {
+                                                    if (!this.showFlag) return '';
+                                                    if (this.value === '' || this.value === null) return '';
+                                                    const num = parseFloat(this.value);
+                                                    if (isNaN(num)) return '';
+                                                    if (this.cl !== null && num < this.cl) return 'Critical Low';
+                                                    if (this.ch !== null && num > this.ch) return 'Critical High';
+                                                    if (this.nl !== null && num < this.nl) return 'Low';
+                                                    if (this.nh !== null && num > this.nh) return 'High';
+                                                    return 'Normal';
+                                                },
+                                                get chip() {
+                                                    const f = this.flag;
+                                                    if (f === 'High' || f === 'Critical High') return 'bg-error text-white';
+                                                    if (f === 'Low' || f === 'Critical Low') return 'bg-warning text-warning-content';
+                                                    return 'bg-success text-white';
+                                                },
+                                                get col() {
+                                                    const f = this.flag;
+                                                    if (f === 'High' || f === 'Critical High') return 'text-error';
+                                                    if (f === 'Low' || f === 'Critical Low') return 'text-warning';
+                                                    return 'text-success';
+                                                },
+                                                get dot() {
+                                                    const f = this.flag;
+                                                    return f === 'High' || f === 'Critical High' || f === 'Low' || f === 'Critical Low';
+                                                }
+                                            }">
                                             <td class="px-3 py-2"><input type="checkbox" class="checkbox checkbox-xs checkbox-primary" /></td>
                                             <td class="px-3 py-2 font-semibold text-base-content/80 pl-6">{{ $test['name'] }}</td>
                                             <td class="px-3 py-2">
                                                 <div class="flex items-center gap-1.5">
                                                     <input type="text" wire:model="findingsEntryData.testGroups.{{ $loop->parent->index }}.tests.{{ $tIndex }}.finding"
+                                                           x-model="value"
                                                            class="input input-xs input-bordered w-full text-xs font-semibold rounded-lg h-7 border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all bg-base-50" />
-                                                    @if(!empty($test['flag']) && !empty($test['showFlag']))
-                                                        @php
-                                                            $flagClass = match($test['flag']) {
-                                                                'High', 'Critical High' => 'bg-error text-white',
-                                                                'Low', 'Critical Low' => 'bg-warning text-warning-content',
-                                                                default => 'bg-success text-white',
-                                                            };
-                                                        @endphp
-                                                        <span class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black {{ $flagClass }}" title="Flag">{{ $test['flag'] }}</span>
-                                                    @endif
+                                                    <span x-show="showFlag && flag" :class="chip"
+                                                          class="shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black" title="Flag" x-text="flag"></span>
                                                 </div>
                                             </td>
                                             <td class="px-3 py-2 text-base-content/60 font-semibold">{{ $test['unit'] ?? '' }}</td>
                                             <td class="px-3 py-2 text-base-content/60 font-semibold">{{ $test['refRange'] ?? '' }}</td>
                                             <td class="px-3 py-2 text-center">
-                                                @if(!empty($test['flag']) && !empty($test['showFlag']))
-                                                    <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider {{ in_array($test['flag'], ['High','Critical High']) ? 'text-error' : (in_array($test['flag'], ['Low','Critical Low']) ? 'text-warning' : 'text-success') }}">
-                                                        @if(in_array($test['flag'], ['High','Critical High','Low','Critical Low']))
-                                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                                                        @endif
-                                                        {{ $test['flag'] }}
+                                                <template x-if="showFlag && flag">
+                                                    <span class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider" :class="col">
+                                                        <svg x-show="dot" xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                                        <span x-text="flag"></span>
                                                     </span>
-                                                @else
+                                                </template>
+                                                <template x-if="!(showFlag && flag)">
                                                     <span class="text-base-content/20">—</span>
-                                                @endif
+                                                </template>
                                             </td>
                                             <td class="px-3 py-2 text-right">
                                                 @if(!empty($test['deltaPrevious']))
@@ -638,7 +666,32 @@
                                             </td>
                                         </tr>
                                         @else
-                                        <tr class="hover:bg-primary/5 transition-colors group">
+                                        <tr class="hover:bg-primary/5 transition-colors group"
+                                            x-data="{
+                                                value: @js($test['finding'] ?? ''),
+                                                showFlag: @js(!empty($test['showFlag'])),
+                                                nl: @js(($test['normalLow'] ?? '') !== '' ? (float) $test['normalLow'] : null),
+                                                nh: @js(($test['normalHigh'] ?? '') !== '' ? (float) $test['normalHigh'] : null),
+                                                cl: @js(($test['criticalLow'] ?? '') !== '' ? (float) $test['criticalLow'] : null),
+                                                ch: @js(($test['criticalHigh'] ?? '') !== '' ? (float) $test['criticalHigh'] : null),
+                                                get flag() {
+                                                    if (!this.showFlag) return '';
+                                                    if (this.value === '' || this.value === null) return '';
+                                                    const num = parseFloat(this.value);
+                                                    if (isNaN(num)) return '';
+                                                    if (this.cl !== null && num < this.cl) return 'Critical Low';
+                                                    if (this.ch !== null && num > this.ch) return 'Critical High';
+                                                    if (this.nl !== null && num < this.nl) return 'Low';
+                                                    if (this.nh !== null && num > this.nh) return 'High';
+                                                    return 'Normal';
+                                                },
+                                                get chip() {
+                                                    const f = this.flag;
+                                                    if (f === 'High' || f === 'Critical High') return 'bg-error text-white';
+                                                    if (f === 'Low' || f === 'Critical Low') return 'bg-warning text-warning-content';
+                                                    return 'bg-success text-white';
+                                                }
+                                            }">
                                             <td class="px-4 py-3 text-center align-middle">
                                                 <div class="w-5 h-5 rounded-full border-2 {{ $group['status'] === 'Verified' ? 'border-green-600' : 'border-[#f05216]/60' }} flex items-center justify-center mx-auto transition-transform group-hover:scale-110">
                                                     @if($group['status'] === 'Verified')
@@ -650,11 +703,11 @@
                                             <td class="px-4 py-3 align-middle">
                                                 <div class="flex items-center gap-2 max-w-[140px] mx-auto">
                                                     <input type="text" wire:model="verificationData.testGroups.{{ $loop->parent->index }}.tests.{{ $tIndex }}.finding"
+                                                           x-model="value"
                                                            {{ $group['status'] === 'Verified' ? 'disabled' : '' }}
                                                            class="input input-xs input-bordered w-full text-xs font-bold rounded-full h-8 border-base-300 bg-white focus:border-[#f05216] focus:ring-4 focus:ring-[#f05216]/10 transition-all text-center {{ $group['status'] === 'Verified' ? 'opacity-80 bg-base-50 pointer-events-none' : '' }}" />
-                                                    @if(!empty($test['flag']))
-                                                        <span class="w-5 h-5 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center shrink-0 shadow-sm">{{ $test['flag'] }}</span>
-                                                    @endif
+                                                    <span x-show="showFlag && flag" :class="chip"
+                                                          class="w-5 h-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center shrink-0 shadow-sm" title="Flag" x-text="flag"></span>
                                                 </div>
                                             </td>
                                             <td class="px-4 py-3 text-base-content/40 font-bold align-middle">{{ $test['unit'] ?? 'N/A' }}</td>

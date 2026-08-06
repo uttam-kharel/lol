@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * Nepali payment gateway adapter.
  *
- * Supports Khalti (epayment initiate + lookup), eSewa (form POST + status)
- * and IME Pay (webpayment token). Every adapter is sandbox-safe:
+ * Supports Khalti (epayment initiate + lookup) and IME Pay (webpayment
+ * token). Every adapter is sandbox-safe:
  *  - no gateway is called unless its .env toggle is enabled,
  *  - failures are logged and returned as ['success' => false] so the lab
  *    workflow never breaks,
@@ -22,7 +22,6 @@ class PaymentService
 {
     public const CASH = 'Cash';
     public const KHALTI = 'Khalti';
-    public const ESEWA = 'eSewa';
     public const IMEPAY = 'IME Pay';
 
     public function methods(): array
@@ -40,7 +39,6 @@ class PaymentService
     {
         return match ($method) {
             self::KHALTI => (bool) config('services.payment.khalti.enabled', false),
-            self::ESEWA => (bool) config('services.payment.esewa.enabled', false),
             self::IMEPAY => (bool) config('services.payment.imepay.enabled', false),
             default => true, // Cash always available
         };
@@ -87,7 +85,6 @@ class PaymentService
 
         return match ($method) {
             self::KHALTI => $this->initiateKhalti($order, $amount),
-            self::ESEWA => $this->initiateEsewa($order, $amount),
             self::IMEPAY => $this->initiateImePay($order, $amount),
             default => ['success' => false, 'message' => 'Unknown payment method.'],
         };
@@ -104,7 +101,6 @@ class PaymentService
 
         return match ($method) {
             self::KHALTI => $this->verifyKhalti($order),
-            self::ESEWA => $this->verifyEsewa($order),
             self::IMEPAY => $this->verifyImePay($order),
             default => ['success' => false, 'paid' => false, 'message' => 'Nothing to verify.'],
         };
@@ -183,79 +179,6 @@ class PaymentService
         } catch (\Throwable $e) {
             Log::warning('Khalti verify error: ' . $e->getMessage());
             return ['success' => false, 'paid' => false, 'message' => 'Khalti verify error.'];
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // eSewa
-    // -----------------------------------------------------------------------
-
-    private function initiateEsewa(LabOrder $order, float $amount): array
-    {
-        $code = (string) config('services.payment.esewa.merchant_code');
-        if ($code === '') {
-            return ['success' => false, 'message' => 'eSewa merchant code not configured.'];
-        }
-
-        $base = rtrim(config('services.payment.esewa.base_url'), '/');
-        $pid = $order->bill_no;
-        $txAmount = 0;
-        $serviceCharge = 0;
-        $deliveryCharge = 0;
-
-        // Persist the pending state now (like Khalti/IME Pay) so the callback's
-        // status check queries eSewa with the real amount — without this,
-        // paid_amount stays null and verifyEsewa fails a genuine payment.
-        $order->update([
-            'payment_method' => self::ESEWA,
-            'payment_status' => 'Pending',
-            'paid_amount' => $amount,
-        ]);
-
-        // Build the standard eSewa form payload (browser redirect)
-        return [
-            'success' => true,
-            'method' => self::ESEWA,
-            'form_action' => $base . '/epay/main',
-            'fields' => [
-                'amt' => (string) $amount,
-                'pdc' => '0',
-                'psc' => (string) $serviceCharge,
-                'txAmt' => (string) $txAmount,
-                'tAmt' => (string) ($amount + $txAmount + $serviceCharge + $deliveryCharge),
-                'pid' => $pid,
-                'scd' => $code,
-                'su' => route('billing.payment.callback', [$order->id, self::ESEWA]),
-                'fu' => route('billing.payment.failure', [$order->id, self::ESEWA]),
-            ],
-        ];
-    }
-
-    private function verifyEsewa(LabOrder $order): array
-    {
-        $ref = $order->payment_ref;
-        if (!$ref) {
-            return ['success' => false, 'paid' => false, 'message' => 'No eSewa reference.'];
-        }
-
-        try {
-            $base = rtrim(config('services.payment.esewa.base_url'), '/');
-            $response = Http::timeout(15)->get($base . '/epay/transection_status', [
-                'amt' => (string) ($order->paid_amount ?? 0),
-                'scd' => config('services.payment.esewa.merchant_code'),
-                'pid' => $order->bill_no,
-                'rid' => $ref,
-            ]);
-
-            if (str_contains($response->body(), 'Success')) {
-                $order->update(['payment_status' => 'Paid', 'paid_at' => now()]);
-                return ['success' => true, 'paid' => true, 'message' => 'eSewa payment verified.'];
-            }
-
-            return ['success' => false, 'paid' => false, 'message' => 'eSewa status check failed.'];
-        } catch (\Throwable $e) {
-            Log::warning('eSewa verify error: ' . $e->getMessage());
-            return ['success' => false, 'paid' => false, 'message' => 'eSewa verify error.'];
         }
     }
 

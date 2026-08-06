@@ -21,4 +21,9 @@
     body {
         font-family: var(--font-sans);
     }
+
+    /* Alpine.js — hide elements until the component hydrates */
+    [x-cloak] {
+        display: none !important;
+    }
 }

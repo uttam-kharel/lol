@@ -198,8 +198,8 @@
          data-payload='@json($analyticsPayload)'></div>
 
     @assets
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
+        // Chart.js is bundled in resources/js/app.js (window.Chart).
         document.addEventListener('livewire:init', () => {
             const charts = {};
             const chartDefs = [
@@ -277,7 +277,6 @@
             ];
 
             let lastData = null;
-            let retries = 0;
 
             const readPayload = () => {
                 const el = document.getElementById('analytics-chart-data');
@@ -286,11 +285,7 @@
             };
 
             const build = () => {
-                if (typeof Chart === 'undefined') {
-                    if (retries++ < 40) setTimeout(build, 250);
-                    return;
-                }
-                retries = 0;
+                if (typeof Chart === 'undefined') return;
                 const data = readPayload();
                 if (!data) return;
 

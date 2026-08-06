@@ -250,15 +250,10 @@
 
 @push('scripts')
 <script>
+    // Chart.js is bundled in resources/js/app.js (window.Chart) — no CDN fallback needed.
     function loadCharts() {
-        if (!window.Chart) {
-            const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
-            script.onload = renderAllCharts;
-            document.head.appendChild(script);
-        } else {
-            renderAllCharts();
-        }
+        if (!window.Chart) { setTimeout(loadCharts, 100); return; }
+        renderAllCharts();
     }
 
     function renderAllCharts() {

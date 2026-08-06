@@ -25,10 +25,6 @@ class DashboardDemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (Appointment::count() > 10) {
-            return; // already enriched
-        }
-
         $patients = Patient::orderBy('id')->get();
         if ($patients->isEmpty()) {
             return;
@@ -60,6 +56,11 @@ class DashboardDemoSeeder extends Seeder
         ];
 
         foreach ($patients as $i => $patient) {
+            // Skip patients who already have an appointment (idempotent).
+            if (Appointment::where('patient_id', $patient->id)->exists()) {
+                continue;
+            }
+
             $doctor = $doctors[$i % $doctors->count()];
             $dayOffset = intdiv($i, 6); // spread over a few days
             $status = $statuses[$i % count($statuses)];
@@ -97,6 +98,13 @@ class DashboardDemoSeeder extends Seeder
         $tests = \App\Models\Test::orderBy('id')->take(4)->get();
         $counter = 0;
         foreach ($patients as $i => $patient) {
+            // Skip if this patient already has an IP/ER order (idempotent).
+            $hasIpEr = LabOrder::where('patient_id', $patient->id)
+                ->whereIn('patient_from', ['IP', 'ER'])->exists();
+            if ($hasIpEr) {
+                continue;
+            }
+
             // Only add IP/ER orders for half the patients to keep it realistic.
             if ($i % 2 === 0) {
                 $from = $i % 4 === 0 ? 'ER' : 'IP';
@@ -133,13 +141,116 @@ class DashboardDemoSeeder extends Seeder
             }
         }
 
+        // ── 3b. Give every patient real findings across 3 visits (feeds the
+        //         delta-analysis charts — trends, flag distribution, deviation).
+        //         Idempotent: skips patients who already have findings.
+        $paramPool = \App\Models\TestParameter::where('is_header', false)
+            ->whereNotNull('unit')->where('unit', '!=', '')
+            ->orderBy('id')->get();
+
+        $profiles = [
+            // [test_id, [param_id => baseValue, ...]] — clinically plausible ranges
+            1 => [6 => 13.5, 7 => 7800, 8 => 62, 9 => 30, 13 => 4.8, 14 => 42, 19 => 280000],
+            2 => [16 => 92],
+            3 => [25 => 190, 26 => 130, 27 => 42, 28 => 120],
+            10 => [24 => 5.4],
+            11 => [31 => 28, 32 => 0.9, 33 => 5.2],
+            12 => [34 => 0.7, 35 => 0.2, 36 => 22, 37 => 24, 38 => 90, 39 => 7.1, 40 => 4.2],
+        ];
+
+        $counter2 = 1000000;
+        foreach ($patients as $i => $patient) {
+            $hasFindings = \App\Models\Finding::whereHas('sample.labOrder', fn ($q) => $q->where('patient_id', $patient->id))->exists();
+            if ($hasFindings) {
+                continue;
+            }
+
+            // Pick 2-3 profile tests per patient (rotate through the pool).
+            $testIds = array_keys($profiles);
+            $chosen = array_slice($testIds, ($i * 2) % count($testIds), 1 + ($i % 2));
+
+            // Three visits spread over the last ~10 weeks.
+            foreach (range(0, 2) as $visit) {
+                $billDate = Carbon::now()->subWeeks(9 - $visit * 4)->setTime(9, 15);
+                $order = LabOrder::create([
+                    'lab_no'        => 'L' . (29000000 + $counter2++),
+                    'patient_id'    => $patient->id,
+                    'bill_no'       => 'BL-' . (30000 + $counter2),
+                    'bill_date'     => $billDate,
+                    'referred_by'   => ['Dr. SHARAD PANTHI', 'Dr. Reeta KC', 'Dr. Self'][($i + $visit) % 3],
+                    'patient_type'  => 'OP',
+                    'patient_from'  => 'OP',
+                    'payment_method' => 'Cash',
+                    'payment_status' => 'Paid',
+                ]);
+
+                foreach ($chosen as $testId) {
+                    $test = \App\Models\Test::find($testId);
+                    if (! $test) {
+                        continue;
+                    }
+
+                    $sample = Sample::create([
+                        'lab_order_id'  => $order->id,
+                        'test_id'       => $test->id,
+                        'specimen_type' => 'Blood',
+                        'status'        => 'Verified',
+                        'collected_by'  => $user?->id,
+                        'collected_at'  => $billDate->copy()->addMinutes(40),
+                    ]);
+
+                    \App\Models\Verification::create([
+                        'sample_id'     => $sample->id,
+                        'verified_by'   => $user?->id,
+                        'verified_at'   => $billDate->copy()->addHours(4),
+                        'status'        => 'Verified',
+                    ]);
+
+                    foreach ($profiles[$testId] as $paramId => $base) {
+                        // Realistic progression: trend drifts a little per visit,
+                        // with an occasional spike so flags + significant deltas
+                        // actually show up in the charts.
+                        $drift = [0, 1.04 + ($i % 3) * 0.03, 1.09 + ($i % 2) * 0.06][$visit] ?? 1;
+                        $spike = (($i + $visit) % 4 === 0) ? 1.22 : 1.0;
+                        $value = round($base * $drift * $spike, $paramId === 19 || $paramId === 7 ? -3 : 1);
+
+                        $range = \App\Models\ReferenceRange::where('test_parameter_id', $paramId)->first();
+                        $finding = \App\Models\Finding::create([
+                            'sample_id'          => $sample->id,
+                            'test_parameter_id'  => $paramId,
+                            'result_value'       => (string) $value,
+                            'reference_range_id' => $range?->id,
+                            'display_range'      => $range?->display_range,
+                            'normal_low'         => $range?->normal_low,
+                            'normal_high'        => $range?->normal_high,
+                            'critical_low'       => $range?->critical_low,
+                            'critical_high'      => $range?->critical_high,
+                            'entered_by'         => $user?->id,
+                            'entered_at'         => $billDate->copy()->addHours(3),
+                        ]);
+
+                        // Auto-flag against the resolved reference range.
+                        if ($range) {
+                            $flag = app(\App\Services\ReferenceRangeService::class)->flag($value, $range);
+                            if ($flag && $flag !== 'Normal') {
+                                $finding->update([
+                                    'flag' => $flag,
+                                    'abnormal' => true,
+                                ]);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ── 4. Mark some existing bills as paid (feeds billing dashboard) ──
         LabOrder::whereNull('payment_status')->orWhere('payment_status', 'Pending')
             ->get()
             ->each(function ($order, $i) {
                 if ($i % 2 === 0) {
                     $order->update([
-                        'payment_method' => ['Cash', 'Khalti', 'eSewa', 'Card'][$i % 4],
+                        'payment_method' => ['Cash', 'Khalti', 'IME Pay', 'Card'][$i % 4],
                         'payment_status' => 'Paid',
                         'payment_ref'    => 'PAY-' . strtoupper(substr(md5($order->id . $i), 0, 8)),
                         'paid_amount'    => (float) $order->amount,

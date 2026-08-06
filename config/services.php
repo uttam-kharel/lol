@@ -48,13 +48,6 @@ return [
             'secret_key' => env('KHALTI_SECRET_KEY', ''),
         ],
 
-        // eSewa — https://developer.esewa.com.np
-        'esewa' => [
-            'enabled' => (bool) env('ESEWA_ENABLED', false),
-            'base_url' => env('ESEWA_BASE_URL', 'https://uat.esewa.com.np'),
-            'merchant_code' => env('ESEWA_MERCHANT_CODE', ''),
-        ],
-
         // IME Pay — https://developer.imepay.com.np
         'imepay' => [
             'enabled' => (bool) env('IMEPAY_ENABLED', false),

@@ -174,7 +174,7 @@
                                  if (this.handled) return;
                                  if (this.formAction) {
                                      this.handled = true;
-                                     setTimeout(() => { const f = document.getElementById('lis-esewa-form'); if (f) f.submit(); }, 900);
+                                     setTimeout(() => { const f = document.getElementById('lis-gateway-form'); if (f) f.submit(); }, 900);
                                  } else if (this.redirectUrl) {
                                      this.handled = true;
                                      setTimeout(() => { window.location.href = this.redirectUrl; }, 1500);
@@ -187,7 +187,7 @@
                                     {{ $gatewayResult['message'] ?? 'Unknown result' }}
                                 </p>
                                 @if(!empty($gatewayResult['form_action']))
-                                    <form id="lis-esewa-form" method="POST" action="{{ $gatewayResult['form_action'] }}">
+                                    <form id="lis-gateway-form" method="POST" action="{{ $gatewayResult['form_action'] }}">
                                         @foreach($gatewayResult['fields'] ?? [] as $fieldName => $fieldValue)
                                             <input type="hidden" name="{{ $fieldName }}" value="{{ $fieldValue }}" />
                                         @endforeach
