@@ -73,7 +73,7 @@
     @push('scripts')
     <script>
         // Chart.js is bundled in resources/js/app.js (window.Chart).
-        document.addEventListener('livewire:init', () => {
+        const initTatChart = () => {
             const build = () => {
                 if (typeof Chart === 'undefined') return;
                 const el = document.getElementById('tatStagesChart');
@@ -97,8 +97,17 @@
                     }
                 });
             };
-            setTimeout(build, 150);
-        });
+            const scheduleBuild = () => setTimeout(build, 150);
+
+            document.addEventListener('livewire:navigated', scheduleBuild);
+            scheduleBuild();
+        };
+
+        if (window.Livewire) {
+            initTatChart();
+        } else {
+            document.addEventListener('livewire:init', initTatChart);
+        }
     </script>
     @endpush
 </div>

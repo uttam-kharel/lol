@@ -200,7 +200,7 @@
     @assets
     <script>
         // Chart.js is bundled in resources/js/app.js (window.Chart).
-        document.addEventListener('livewire:init', () => {
+        const initAnalyticsCharts = () => {
             const charts = {};
             const chartDefs = [
                 {
@@ -301,10 +301,18 @@
                 });
             };
 
+            const scheduleBuild = () => setTimeout(build, 150);
+
+            document.addEventListener('livewire:navigated', scheduleBuild);
             Livewire.hook('commit', ({ succeed }) => succeed(() => setTimeout(build, 60)));
-            document.addEventListener('livewire:navigated', () => setTimeout(build, 150));
-            build();
-        });
+            scheduleBuild();
+        };
+
+        if (window.Livewire) {
+            initAnalyticsCharts();
+        } else {
+            document.addEventListener('livewire:init', initAnalyticsCharts);
+        }
     </script>
     @endassets
 </div>

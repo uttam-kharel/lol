@@ -91,7 +91,7 @@
     @push('scripts')
     <script>
         // Chart.js is bundled in resources/js/app.js (window.Chart).
-        document.addEventListener('livewire:init', () => {
+        const initVolumeChart = () => {
             const build = () => {
                 if (typeof Chart === 'undefined') return;
                 const el = document.getElementById('volumeChart');
@@ -110,8 +110,17 @@
                     }
                 });
             };
-            setTimeout(build, 150);
-        });
+            const scheduleBuild = () => setTimeout(build, 150);
+
+            document.addEventListener('livewire:navigated', scheduleBuild);
+            scheduleBuild();
+        };
+
+        if (window.Livewire) {
+            initVolumeChart();
+        } else {
+            document.addEventListener('livewire:init', initVolumeChart);
+        }
     </script>
     @endpush
 </div>

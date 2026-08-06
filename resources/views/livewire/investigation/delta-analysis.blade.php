@@ -463,12 +463,20 @@
             return render;
         };
 
-        document.addEventListener('livewire:init', () => {
+        const initDeltaCharts = () => {
             const render = deltaRender();
+            const scheduleRender = () => setTimeout(render, 150);
+
+            document.addEventListener('livewire:navigated', scheduleRender);
             Livewire.hook('commit', ({ succeed }) => succeed(() => setTimeout(render, 60)));
-            document.addEventListener('livewire:navigated', () => setTimeout(render, 150));
-            setTimeout(render, 60);
-        });
+            scheduleRender();
+        };
+
+        if (window.Livewire) {
+            initDeltaCharts();
+        } else {
+            document.addEventListener('livewire:init', initDeltaCharts);
+        }
     </script>
     @endassets
 </div>

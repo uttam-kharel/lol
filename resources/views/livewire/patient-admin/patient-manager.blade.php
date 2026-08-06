@@ -262,7 +262,7 @@
                                 </select>
                             </div>
                             @error('age') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
-                            <p class="text-[9px] font-semibold text-base-content/30 mt-1 px-1">e.g. 35, 2M, 10D — DOB auto-fills below</p>
+                            <p class="text-[9px] font-semibold text-base-content/30 mt-1 px-1">e.g. 35, 2M, 10D</p>
                         </div>
                         <div class="group lg:col-span-1">
                             <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">Primary Contact *</label>
@@ -281,7 +281,7 @@
                             @error('email') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror
                         </div>
                         <div class="group">
-                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">DOB (AD — auto from age)</label>
+                            <label class="block text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-1 px-1">DOB (AD)</label>
                             <input type="date" wire:model.live.debounce.300ms="dobAD" max="{{ now()->format('Y-m-d') }}"
                                    class="input input-sm border-base-300 w-full h-8 min-h-8 rounded-lg text-[11px] font-semibold text-base-content/70 bg-white {{ $errors->has('dobAD') ? 'border-error' : '' }}">
                             @error('dobAD') <p class="text-[9px] font-bold text-error mt-1 px-1">{{ $message }}</p> @enderror

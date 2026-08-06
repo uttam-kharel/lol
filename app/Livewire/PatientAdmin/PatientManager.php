@@ -140,9 +140,10 @@ class PatientManager extends Component
     // -----------------------------------------------------------------------
 
     /**
-     * Typing an age immediately derives the AD date of birth (and a BS hint).
-     * Supports "35", "35 Y", "2 M", "10 D" formats. A bare number uses the
-     * selected YRS/MOS/DYS unit.
+     * Age and DOB are independent fields — the user sets each directly.
+     * Age is only normalized so it is stored with a unit suffix ("35Y",
+     * "2M", "10D") that reference-range resolution expects; it never
+     * derives or overwrites the date of birth.
      */
     public function updatedAge($value)
     {
@@ -151,26 +152,13 @@ class PatientManager extends Component
         if (preg_match('/^\d+(\.\d+)?$/', $this->age) && in_array($this->ageUnit, ['Y', 'M', 'D'])) {
             $this->age .= $this->ageUnit;
         }
-        $this->dobAD = $this->ageToDobAd($this->age) ?: $this->dobAD;
     }
 
-    /** Changing the YRS/MOS/DYS unit recomputes the derived DOB. */
+    /** Changing the YRS/MOS/DYS unit re-normalizes the stored age. */
     public function updatedAgeUnit($value)
     {
         if ($this->age !== '') {
             $this->updatedAge($this->age);
-        }
-    }
-
-    /**
-     * Picking a date of birth derives the age back ("35Y 4M" style).
-     */
-    public function updatedDobAd($value)
-    {
-        $this->dobAD = $value;
-        $derived = $this->dobAdToAge($value);
-        if ($derived !== null) {
-            $this->age = $derived;
         }
     }
 
@@ -186,50 +174,6 @@ class PatientManager extends Component
         }
         $unit = strtoupper(($m[2] ?? '') ?: 'Y');
         return $m[1] . $unit;
-    }
-
-    /** "35Y" → Y-m-d of 35 years ago (or null when age is empty/invalid). */
-    private function ageToDobAd(?string $age): ?string
-    {
-        if (!preg_match('/^(\d+(?:\.\d+)?)\s*([YMDymd])?$/', trim((string) $age), $m)) {
-            return null;
-        }
-        $value = (float) $m[1];
-        $unit = strtoupper(($m[2] ?? '') ?: 'Y');
-
-        return match ($unit) {
-            'D' => now()->subDays((int) round($value))->format('Y-m-d'),
-            'M' => now()->subMonths((int) round($value))->format('Y-m-d'),
-            default => now()->subYears((int) round($value))->format('Y-m-d'),
-        };
-    }
-
-    /** "2020-03-15" → "6Y 4M" (null when empty/invalid). */
-    private function dobAdToAge(?string $dob): ?string
-    {
-        if (!$dob) {
-            return null;
-        }
-        try {
-            $dobDate = Carbon::parse($dob);
-            $now = Carbon::now();
-            if ($dobDate->isFuture()) {
-                return null;
-            }
-            // Carbon 3 diffIn*() return signed floats — floor to whole units.
-            $years = (int) floor($dobDate->diffInYears($now));
-            $months = (int) floor($dobDate->copy()->addYears($years)->diffInMonths($now));
-            if ($years >= 1) {
-                return $years . 'Y' . ($months > 0 ? ' ' . $months . 'M' : '');
-            }
-            if ($months >= 1) {
-                return $months . 'M';
-            }
-            $days = (int) floor($dobDate->copy()->addMonths($months)->diffInDays($now));
-            return max(0, $days) . 'D';
-        } catch (\Throwable $e) {
-            return null;
-        }
     }
 
     public function updatedScheme($value)
