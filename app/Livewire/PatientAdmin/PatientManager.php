@@ -138,45 +138,8 @@ class PatientManager extends Component
     }
 
     // -----------------------------------------------------------------------
-    // Age ⇄ DOB auto-calculation
+    // Scheme → registration fee calculation
     // -----------------------------------------------------------------------
-
-    /**
-     * Age and DOB are independent fields — the user sets each directly.
-     * Age is only normalized so it is stored with a unit suffix ("35Y",
-     * "2M", "10D") that reference-range resolution expects; it never
-     * derives or overwrites the date of birth.
-     */
-    public function updatedAge($value)
-    {
-        $this->age = $this->normalizeAge($value);
-        // Bare number + unit select → "35" + MOS becomes 35M.
-        if (preg_match('/^\d+(\.\d+)?$/', $this->age) && in_array($this->ageUnit, ['Y', 'M', 'D'])) {
-            $this->age .= $this->ageUnit;
-        }
-    }
-
-    /** Changing the YRS/MOS/DYS unit re-normalizes the stored age. */
-    public function updatedAgeUnit($value)
-    {
-        if ($this->age !== '') {
-            $this->updatedAge($this->age);
-        }
-    }
-
-    /** Normalize "35 ", "35 YRS", "2M" etc. to "35Y" / "2M" / "10D". */
-    private function normalizeAge(?string $age): string
-    {
-        $age = trim((string) $age);
-        if ($age === '') {
-            return '';
-        }
-        if (!preg_match('/^(\d+(?:\.\d+)?)\s*([YMDymd])?$/', $age, $m)) {
-            return $age;
-        }
-        $unit = strtoupper(($m[2] ?? '') ?: 'Y');
-        return $m[1] . $unit;
-    }
 
     public function updatedScheme($value)
     {
@@ -322,6 +285,13 @@ class PatientManager extends Component
     public function save()
     {
         $this->patientName = ($this->title . ' ' . $this->firstName . ' ' . $this->lastName);
+
+        // Apply the Y/M/D unit suffix only at save time — never while the user
+        // is typing — so the stored value keeps its unit for reference-range
+        // resolution without the field being modified live.
+        if ($this->age !== '' && preg_match('/^\d+(\.\d+)?$/', $this->age) && in_array($this->ageUnit, ['Y', 'M', 'D'])) {
+            $this->age .= $this->ageUnit;
+        }
 
         $rules = [
             'firstName' => ['required', 'string', 'max:100', 'regex:/^[\pL\s\-.\'’]+$/u'],

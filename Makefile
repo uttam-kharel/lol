@@ -7,6 +7,7 @@
 DOCKER_COMPOSE := docker compose
 SETUP_SCRIPT   := bash .docker/scripts/setup.sh
 DOCKER_SCRIPT  := bash .docker/scripts/docker.sh
+LABREPORT_COMPOSE := docker compose -f ../labreport/docker-compose.yml
 
 # Terminal Colors
 CYAN   := \033[36m
@@ -51,7 +52,7 @@ setup:
 
 up:
 	@$(DOCKER_SCRIPT) up
-
+	@$(LABREPORT_COMPOSE) up -d
 down:
 	@$(DOCKER_SCRIPT) down
 

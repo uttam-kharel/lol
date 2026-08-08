@@ -21,38 +21,43 @@
         tone="success"
         name="credit-card" />
 
-    {{-- Stats --}}
+    {{-- Stats — scoped to the selected Today / All view --}}
+    @php
+        $scope = $day === 'today' ? 'today' : 'all time';
+        $primaryLabel = $day === 'today' ? "Today's Billed" : 'Total Billed';
+        $secondaryLabel = $day === 'today' ? 'Total Billed (all time)' : "Today's Billed";
+    @endphp
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <x-ui.metric-card
-            label="Today's Billed"
+            :label="$primaryLabel"
             value="Rs. {{ number_format($todayBilled, 2) }}"
             tone="success"
-            sub="{{ $todayBills }} bill{{ $todayBills === 1 ? '' : 's' }} · Rs. {{ number_format($todayRevenue, 2) }} collected"
+            :sub="$todayBills . ' bill' . ($todayBills === 1 ? '' : 's') . ' · Rs. ' . number_format($todayRevenue, 2) . ' collected'"
             name="banknote" />
         <x-ui.metric-card
-            label="Total Billed"
+            :label="$secondaryLabel"
             value="Rs. {{ number_format($totalBilled, 2) }}"
             tone="primary"
-            sub="Rs. {{ number_format($totalRevenue, 2) }} collected to date"
+            :sub="'Rs. ' . number_format($totalRevenue, 2) . ' collected · ' . $scope"
             name="rupee" />
         <x-ui.metric-card
-            label="Total Bills"
-            value="{{ number_format($totalBills) }}"
+            :label="$day === 'today' ? 'Bills Today' : 'Total Bills'"
+            value="{{ number_format($todayBills) }}"
             tone="info"
-            sub="all lab orders"
+            :sub="$day === 'today' ? 'bills billed today' : 'all lab orders'"
             name="file-text" />
         <x-ui.metric-card
-            label="Pending Payment"
+            :label="$day === 'today' ? 'Pending Today' : 'Pending Payment'"
             value="{{ number_format($pendingBills) }}"
             tone="warning"
-            sub="not yet paid"
+            :sub="'not yet paid · ' . $scope"
             name="layers" />
     </div>
 
     {{-- Payment split --}}
     @if($methodSplit->isNotEmpty())
     <div class="bg-base-100 rounded-2xl border border-base-200 shadow-sm p-4">
-        <div class="text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-3">Paid by Method</div>
+        <div class="text-[10px] font-bold text-base-content/50 uppercase tracking-widest mb-3">Paid by Method{{ $day === 'today' ? ' · Today' : '' }}</div>
         <div class="flex flex-wrap gap-2">
             @foreach($methodSplit as $m)
                 <span class="badge badge-ghost border-base-300 badge-md text-[10px] font-bold uppercase tracking-wider px-4 py-3">
@@ -70,18 +75,29 @@
         <div class="px-4 py-3 border-b border-base-200 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <div class="text-xs font-bold text-base-content uppercase tracking-tight">Bills</div>
-                <div class="text-[10px] font-medium text-base-content/40 mt-0.5">{{ $orders->count() }} shown{{ $q !== '' ? ' · filtered' : '' }}</div>
+                <div class="text-[10px] font-medium text-base-content/40 mt-0.5">
+                    {{ $orders->count() }} shown{{ $day === 'today' ? ' · today' : ' · all time' }}{{ $q !== '' ? ' · filtered' : '' }}
+                </div>
             </div>
-            <form method="GET" class="relative w-full max-w-xs">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-base-content/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="text" name="q" value="{{ $q }}" placeholder="Search lab no, bill no or patient..."
-                       class="input input-bordered h-10 pl-9 pr-16 rounded-xl w-full text-sm" />
-                @if($q !== '')
-                    <a href="{{ route('module.show', ['module' => 'billing']) }}" class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/30 hover:text-error text-[10px] font-bold uppercase">✕</a>
-                @else
-                    <button class="absolute right-3 top-1/2 -translate-y-1/2 text-primary text-[10px] font-bold uppercase tracking-widest">Go</button>
-                @endif
-            </form>
+            <div class="flex items-center gap-2 w-full max-w-xs">
+                <div class="flex rounded-xl border border-base-300 overflow-hidden shrink-0">
+                    <a href="{{ route('module.show', ['module' => 'billing']) }}"
+                       class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest {{ $day === 'today' ? 'bg-primary text-primary-content' : 'text-base-content/50 hover:bg-base-200' }}">Today</a>
+                    <a href="{{ route('module.show', ['module' => 'billing', 'day' => 'all']) }}"
+                       class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest {{ $day !== 'today' ? 'bg-primary text-primary-content' : 'text-base-content/50 hover:bg-base-200' }}">All</a>
+                </div>
+                <form method="GET" class="relative flex-1">
+                    <input type="hidden" name="day" value="{{ $day }}" />
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-base-content/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <input type="text" name="q" value="{{ $q }}" placeholder="Search lab no, bill no or patient..."
+                           class="input input-bordered h-10 pl-9 pr-16 rounded-xl w-full text-sm" />
+                    @if($q !== '')
+                        <a href="{{ route('module.show', ['module' => 'billing', 'day' => $day]) }}" class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/30 hover:text-error text-[10px] font-bold uppercase">✕</a>
+                    @else
+                        <button class="absolute right-3 top-1/2 -translate-y-1/2 text-primary text-[10px] font-bold uppercase tracking-widest">Go</button>
+                    @endif
+                </form>
+            </div>
         </div>
 
         <div class="overflow-x-auto">

@@ -7,14 +7,14 @@ use App\Models\Patient;
 use App\Models\Sample;
 use App\Models\Test;
 use App\Services\PaymentService;
-use App\Services\QrCodeService;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 /**
  * Counter-style billing: shows ALL patients (searchable) with a quick Bill
- * action, test selection with live price totals, a Nepali payment gateway
- * (Cash / Khalti / IME Pay) and a dynamic QR for the printed bill.
+ * action, test selection with live price totals and a Nepali payment gateway
+ * (Cash / Khalti / IME Pay). The printed bill carries the patient's portal
+ * login so they can view their report online.
  */
 class BillingManager extends Component
 {
@@ -34,7 +34,6 @@ class BillingManager extends Component
     public $patientFromType = 'OP';
     public $specimenType = 'Blood';
     public $billingTotal = 0;
-    public $qrDataUri = null;
     public $gatewayResult = null;
 
     protected $queryString = ['search' => ['except' => '']];
@@ -50,7 +49,6 @@ class BillingManager extends Component
         $this->selectedTests = [];
         $this->billingTotal = 0;
         $this->paymentMethod = config('services.payment.default_method', 'Cash');
-        $this->qrDataUri = null;
         $this->gatewayResult = null;
         $this->showBilling = true;
     }
@@ -84,13 +82,12 @@ class BillingManager extends Component
 
     public function updatedPaymentMethod()
     {
-        $this->qrDataUri = null;
         $this->gatewayResult = null;
     }
 
     /**
-     * Create the lab order + samples, then either pay in cash (mark paid +
-     * show QR) or hand off to the selected gateway.
+     * Create the lab order + samples, then either pay in cash (mark paid) or
+     * hand off to the selected gateway.
      */
     public function saveBill()
     {
@@ -142,13 +139,12 @@ class BillingManager extends Component
             return;
         }
 
-        // 2. AFTER commit: run the gateway handshake (HTTP), build the QR.
+        // 2. AFTER commit: run the gateway handshake (HTTP).
         $order->load('samples.test');
         $total = $order->samples->sum(fn ($s) => $s->test->default_price ?? 0);
 
         $result = $payment->initiate($order, $this->paymentMethod, $total);
         $this->gatewayResult = $result;
-        $this->qrDataUri = app(QrCodeService::class)->dataUri($payment->qrPayload($order, $total));
 
         $this->dispatch('print-bill', url: route('billing.print', $order->id));
         $this->dispatch('billing-created', order: $order->lab_no);

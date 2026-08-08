@@ -204,12 +204,6 @@
                                     <p class="text-[10px] text-base-content/50 font-semibold mt-1.5">Payment recorded. Bill is ready to print.</p>
                                 @endif
                             </div>
-                            @if($qrDataUri)
-                                <div class="shrink-0 text-center">
-                                    <img src="{{ $qrDataUri }}" alt="Bill QR" class="w-28 h-28 rounded-xl border border-base-200 bg-white p-1" />
-                                    <p class="text-[8px] text-base-content/40 font-black uppercase tracking-widest mt-1">Scan to verify</p>
-                                </div>
-                            @endif
                         </div>
                     </div>
                 @endif

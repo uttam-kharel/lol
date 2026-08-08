@@ -151,6 +151,29 @@ class PortalSyncService
     }
 
     /**
+     * Ensure the patient has a portal account and return the plaintext
+     * credentials that are currently valid on the portal. Because the stored
+     * password is a bcrypt hash, a fresh password is generated (and synced) any
+     * time a plaintext copy is needed — e.g. printing the login on a bill so the
+     * patient can view their report online. The printed slip is therefore always
+     * a working credential pair.
+     */
+    public function credentialsForPrint(Patient $patient): array
+    {
+        if (empty($patient->portal_username) || empty($patient->portal_password)) {
+            $generated = $this->ensurePortalAccount($patient);
+            $password  = $generated['password'];
+        } else {
+            $password = Str::password(8, symbols: false);
+            $patient->update(['portal_password' => bcrypt($password)]);
+        }
+
+        $this->syncPatient($patient, $password);
+
+        return ['username' => $patient->portal_username, 'password' => $password];
+    }
+
+    /**
      * Push the patient's account (and, when just created, its password) to the
      * portal so the patient can log in on the public site.
      */

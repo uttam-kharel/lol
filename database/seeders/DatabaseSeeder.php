@@ -111,6 +111,7 @@ class DatabaseSeeder extends Seeder
             BillingReportsModuleSeeder::class,
             SettingsSeeder::class,
             DashboardDemoSeeder::class,
+            DeltaAnalysisDemoSeeder::class,
         ]);
     }
 }

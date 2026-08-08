@@ -60,7 +60,7 @@
             </div>
             <div class="info-box" style="text-align: right;">
                 <h3>Bill Date</h3>
-                <p>{{ $labOrder->bill_date->format('d M, Y | h:i A') }}</p>
+                <p>{{ optional($labOrder->bill_date)->format('d M, Y | h:i A') ?? optional($labOrder->created_at)->format('d M, Y | h:i A') }}</p>
                 <p>Referred By: {{ $labOrder->referred_by }}</p>
             </div>
         </div>
@@ -102,18 +102,31 @@
             </div>
         </div>
 
-        <div style="text-align: right; flex: 0 0 130px;">
-            @if(isset($qr) && $qr)
-                <img src="{{ $qr }}" alt="QR" style="width: 120px; height: 120px;" />
-            @endif
-            <div style="font-size: 9px; color: #999; margin-top: 4px;">Scan to verify bill</div>
+        <div style="text-align: right; flex: 0 0 200px;">
             <div style="font-size: 11px; font-weight: bold; margin-top: 6px;">
-                @if(($labOrder->payment_method ?? 'Cash') === 'Cash') PAID IN CASH
-                @else {{ $labOrder->payment_method }} · {{ $labOrder->payment_status }}
+                @if(($labOrder->payment_status ?? 'Pending') === 'Paid')
+                    PAID IN CASH
+                @else
+                    <span style="color: #b45309;">PENDING</span> · {{ $labOrder->payment_method ?? 'Cash' }}
                 @endif
             </div>
         </div>
     </div>
+
+    @if(!empty($portal['username']))
+    <div style="margin-bottom: 20px; border: 1.5px dashed #f05216; border-radius: 8px; padding: 12px 16px; background: #fffaf6;">
+        <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #f05216; margin-bottom: 6px;">
+            View Your Report Online — Portal Login
+        </div>
+        <div style="display: flex; gap: 40px; font-size: 12px;">
+            <div><span style="color: #999;">Username:</span> <b>{{ $portal['username'] }}</b></div>
+            <div><span style="color: #999;">Password:</span> <b>{{ $portal['password'] }}</b></div>
+        </div>
+        <div style="font-size: 9px; color: #94a3b8; margin-top: 6px;">
+            Log in at the patient portal to view and download your lab report.
+        </div>
+    </div>
+    @endif
 
     <div style="clear: both;"></div>
 

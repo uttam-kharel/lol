@@ -6,65 +6,93 @@ use App\Models\LabOrder;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
-
 class BillingController extends Controller
 {
     /**
-     * Billing module dashboard: live revenue stats, payment split and a
-     * searchable list of every bill with a print action.
+     * Billing module dashboard: today's revenue stats, payment split and a
+     * day-wise bill list (defaults to today, switchable with ?day=today or
+     * ?day=all) with a print action per bill.
      */
     public function dashboard(Request $request)
     {
         $today = now()->startOfDay();
 
-        $todayBills   = LabOrder::where('bill_date', '>=', $today)->count();
-        $todayRevenue = (float) LabOrder::where('bill_date', '>=', $today)
+        // Selected scope: ?day=today (default) → today's numbers, ?day=all →
+        // all-time numbers. Every stat + the method split follows this so the
+        // Today / All toggle actually changes what the dashboard shows.
+        $day = (string) $request->query('day', 'today');
+
+        // ── Today's scope ──────────────────────────────────────────────────
+        $todayBills   = LabOrder::whereRaw('COALESCE(bill_date, created_at) >= ?', [$today])->count();
+        $todayRevenue = (float) LabOrder::whereRaw('COALESCE(bill_date, created_at) >= ?', [$today])
             ->where('payment_status', 'Paid')->sum('paid_amount');
-
-        $totalBills   = LabOrder::count();
-        $totalRevenue = (float) LabOrder::where('payment_status', 'Paid')->sum('paid_amount');
-        $pendingBills = LabOrder::whereNotIn('payment_status', ['Paid', 'Refunded'])->count();
-
-        // Billed amounts (the sum of ordered test prices) — shown alongside the
-        // collected revenue so an unpaid bill never reads as Rs. 0.00.
-        $todayBilled = (float) LabOrder::with('samples.test')
-            ->where('bill_date', '>=', $today)
+        $todayBilled  = (float) LabOrder::with('samples.test')
+            ->whereRaw('COALESCE(bill_date, created_at) >= ?', [$today])
             ->get()
             ->sum(fn ($o) => $o->amount);
-        $totalBilled = (float) LabOrder::with('samples.test')->get()->sum(fn ($o) => $o->amount);
-
-        $methodSplit = LabOrder::where('payment_status', 'Paid')
+        $pendingToday = LabOrder::whereRaw('COALESCE(bill_date, created_at) >= ?', [$today])
+            ->whereNotIn('payment_status', ['Paid', 'Refunded'])->count();
+        $todaySplit   = LabOrder::whereRaw('COALESCE(bill_date, created_at) >= ?', [$today])
+            ->where('payment_status', 'Paid')
             ->whereNotNull('payment_method')
+            ->where('payment_method', '!=', 'eSewa')
             ->selectRaw('payment_method, COUNT(*) as c, SUM(paid_amount) as total')
             ->groupBy('payment_method')
             ->orderByDesc('c')
             ->get();
 
+        // ── All-time scope ─────────────────────────────────────────────────
+        $totalBills   = LabOrder::count();
+        $totalRevenue = (float) LabOrder::where('payment_status', 'Paid')->sum('paid_amount');
+        $totalBilled  = (float) LabOrder::with('samples.test')->get()->sum(fn ($o) => $o->amount);
+        $pendingAll   = LabOrder::whereNotIn('payment_status', ['Paid', 'Refunded'])->count();
+        $totalSplit   = LabOrder::where('payment_status', 'Paid')
+            ->whereNotNull('payment_method')
+            ->where('payment_method', '!=', 'eSewa')
+            ->selectRaw('payment_method, COUNT(*) as c, SUM(paid_amount) as total')
+            ->groupBy('payment_method')
+            ->orderByDesc('c')
+            ->get();
+
+        // Stats shown to the user follow the selected day.
+        $isToday = $day === 'today';
+        $bills      = $isToday ? $todayBills : $totalBills;
+        $revenue    = $isToday ? $todayRevenue : $totalRevenue;
+        $billed     = $isToday ? $todayBilled : $totalBilled;
+        $pending    = $isToday ? $pendingToday : $pendingAll;
+        $methodSplit = $isToday ? $todaySplit : $totalSplit;
+
         $q = trim((string) $request->query('q', ''));
+        // Day-wise list: ?day=today (default) shows today's bills (based on
+        // the billing date — falls back to creation date for bills still
+        // awaiting a bill date); ?day=all shows everything.
         $orders = LabOrder::with(['patient', 'samples.test'])
+            ->when($day === 'today', fn ($query) => $query
+                ->whereRaw('COALESCE(bill_date, created_at) >= ?', [$today]))
             ->when($q !== '', fn ($query) => $query->where(function ($b) use ($q) {
                 $like = '%' . strtolower($q) . '%';
                 $b->whereRaw('LOWER(lab_no) LIKE ?', [$like])
                   ->orWhereRaw('LOWER(bill_no) LIKE ?', [$like])
                   ->orWhereHas('patient', fn ($p) => $p->whereRaw('LOWER(name) LIKE ?', [$like]));
             }))
-            ->latest('bill_date')
+            ->latest('created_at')
             ->take(100)
             ->get();
 
         return view('modules.billing.dashboard', [
             'module'        => 'billing',
             'moduleConfig'  => \App\Models\Module::find('billing'),
-            'todayBills'    => $todayBills,
-            'todayRevenue'  => $todayRevenue,
-            'todayBilled'   => $todayBilled,
+            'todayBills'    => $bills,
+            'todayRevenue'  => $revenue,
+            'todayBilled'   => $billed,
             'totalBills'    => $totalBills,
             'totalRevenue'  => $totalRevenue,
             'totalBilled'   => $totalBilled,
-            'pendingBills'  => $pendingBills,
+            'pendingBills'  => $pending,
             'methodSplit'   => $methodSplit,
             'orders'        => $orders,
             'q'             => $q,
+            'day'           => $day,
         ]);
     }
 
@@ -81,11 +109,20 @@ class BillingController extends Controller
     public function print(LabOrder $labOrder)
     {
         $total = $labOrder->amount;
-        $qr = app(\App\Services\QrCodeService::class)->dataUri(
-            app(PaymentService::class)->qrPayload($labOrder, $total)
-        );
 
-        return view('billing.print', compact('labOrder', 'total', 'qr'));
+        // Portal login printed on the bill so the patient can view their report
+        // online. A plaintext copy is generated (and synced) here because the
+        // stored password is a bcrypt hash.
+        $portal = [];
+        if ($labOrder->patient) {
+            try {
+                $portal = app(\App\Services\PortalSyncService::class)->credentialsForPrint($labOrder->patient);
+            } catch (\Throwable $e) {
+                // Non-blocking: the bill still prints without the portal login.
+            }
+        }
+
+        return view('billing.print', compact('labOrder', 'total', 'portal'));
     }
 
     /**

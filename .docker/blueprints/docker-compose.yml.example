@@ -19,6 +19,11 @@ services:
     working_dir: /var/www
     depends_on:
       - db
+    extra_hosts:
+      # Resolves host.docker.internal to the host machine (Linux). Used so the
+      # LIS can always reach the side-by-side public portal (labreport) on the
+      # host's published port 8000, without depending on volatile bridge IPs.
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./:/var/www
       - lis-composer:/home/lis/.composer
@@ -32,8 +37,13 @@ services:
         max-file: "3"
 
   # --------------------------------------------------------------------------
-  # 2. Node.js (Vite / Tailwind HMR) Dev Service
+  # 2. Node.js (Asset Builder)
   # --------------------------------------------------------------------------
+  # Builds production assets once at startup. Assets are served by nginx from
+  # public/build, so the site works with no CDN/internet and survives restarts.
+  # public/hot must never exist, or @vite() will switch back to a dev server
+  # URL (e.g. http://localhost:5173) that remote browsers cannot reach.
+  # For live HMR during development, run: docker compose exec node npm run dev
   node:
     image: lis-node
     build:
@@ -42,7 +52,9 @@ services:
     container_name: lis-node
     working_dir: /var/www
     restart: unless-stopped
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      - VITE_DEV_SERVER_HOST=${VITE_DEV_SERVER_HOST:-172.17.153.98}
+    command: sh -c "npm install && npm run build && rm -f public/hot && tail -f /dev/null"
     ports:
       - "5173:5173"
     depends_on:
